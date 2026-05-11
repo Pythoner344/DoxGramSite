@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Интернетометр | Speed Test</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/js/all.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1><i class="fas fa-bolt"></i> Интернетометр</h1>
+            <p>Проверьте качество вашего соединения</p>
+        </header>
+
+        <div class="main-gauge">
+            <div class="speed-value" id="current-speed">0.0</div>
+            <div class="speed-unit">Mbps</div>
+            <button id="start-btn">СТАРТ</button>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <i class="fas fa-download"></i>
+                <span>Download</span>
+                <div class="value" id="download">--</div>
+            </div>
+            <div class="stat-card">
+                <i class="fas fa-upload"></i>
+                <span>Upload</span>
+                <div class="value" id="upload">--</div>
+            </div>
+            <div class="stat-card">
+                <i class="fas fa-clock"></i>
+                <span>Ping</span>
+                <div class="value" id="ping">--</div>
+                <small>ms</small>
+            </div>
+            <div class="stat-card">
+                <i class="fas fa-random"></i>
+                <span>Jitter</span>
+                <div class="value" id="jitter">--</div>
+                <small>ms</small>
+            </div>
+            <div class="stat-card">
+                <i class="fas fa-Exclamation-triangle"></i>
+                <span>Loss</span>
+                <div class="value" id="loss">0%</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Подключаем библиотеку для тестов -->
+    <script src="https://cdn.jsdelivr.net/gh/adolfintel/speedtest@master/speedtest.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
