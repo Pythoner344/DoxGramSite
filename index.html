@@ -3,203 +3,58 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Roulette Stars</title>
+    <title>Clicker Game</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            background-color: #0d1b2a;
-            color: #ffffff;
-            text-align: center;
-            margin: 0;
-            padding: 20px;
-            user-select: none;
-            -webkit-user-select: none;
+        :root { --bg: #050505; --accent: #ffd700; --text: #ffffff; }
+        body { background: var(--bg); color: var(--text); font-family: sans-serif; text-align: center; margin: 0; padding: 20px; overflow: hidden; }
+        .score { font-size: 3rem; font-weight: 800; margin: 40px 0; color: var(--accent); }
+        .tap-area {
+            width: 250px; height: 250px;
+            background: radial-gradient(circle, #222 0%, #000 100%);
+            border: 4px solid #333;
+            border-radius: 50%;
+            margin: 0 auto;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 100px; cursor: pointer;
+            box-shadow: 0 0 30px rgba(255,215,0,0.2);
+            transition: transform 0.1s;
         }
-        
-        .balance { 
-            font-size: 20px; 
-            margin-top: 15px;
-            margin-bottom: 25px; 
-            color: #e0e1dd; 
-        }
-        .balance span { 
-            color: #ffb703; 
-            font-weight: bold; 
-            text-shadow: 0 0 10px rgba(255,183,3,0.3);
-        }
-        
-        /* Контейнер рулетки */
-        .roulette-container {
-            width: 100%;
-            max-width: 360px;
-            height: 130px;
-            border: 2px solid #415a77;
-            border-radius: 16px;
-            margin: 40px auto;
-            position: relative;
-            overflow: hidden;
-            background: #1b263b;
-            box-shadow: inset 0 0 25px rgba(0,0,0,0.6);
-        }
-        
-        /* Визир / Центральный маркер */
-        .marker {
-            position: absolute;
-            top: 0; bottom: 0; left: 50%;
-            width: 4px; background: #ffb703;
-            z-index: 10; transform: translateX(-50%);
-            box-shadow: 0 0 12px #ffb703;
-        }
-        
-        /* Лента с предметами */
-        .track {
-            display: flex;
-            align-items: center;
-            position: absolute;
-            left: 0; top: 15px;
-            height: 100px;
-            will-change: transform;
-        }
-        
-        /* Карточка предмета */
-        .item-card {
-            width: 90px; height: 90px;
-            margin: 0 5px;
-            background: #0d1b2a;
-            border-radius: 12px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            font-size: 11px;
-            box-sizing: border-box;
-            flex-shrink: 0;
-        }
-        
-        /* Редкости предметов */
-        .common { border: 2px solid #778da9; box-shadow: inset 0 0 8px rgba(119,141,169,0.2); }
-        .rare { border: 2px solid #00b4d8; box-shadow: inset 0 0 8px rgba(0,180,216,0.2); }
-        .epic { border: 2px solid #7209b7; box-shadow: inset 0 0 8px rgba(114,9,183,0.2); }
-        .legendary { border: 2px solid #ffb703; box-shadow: inset 0 0 8px rgba(255,183,3,0.2); }
-
-        /* Кнопка "Крутить" */
-        .spin-btn {
-            background: #0077b6; color: #fff;
-            border: none; padding: 16px 50px;
-            font-size: 18px; font-weight: bold;
-            border-radius: 50px; cursor: pointer;
-            box-shadow: 0 4px 20px rgba(0,119,182,0.4);
-            transition: background 0.2s, transform 0.1s;
-        }
-        .spin-btn:active { transform: scale(0.96); }
-        .spin-btn:disabled { 
-            background: #415a77; cursor: not-allowed; 
-            box-shadow: none; transform: none; 
-        }
+        .tap-area:active { transform: scale(0.95); }
+        .float-text { position: absolute; font-weight: bold; pointer-events: none; animation: up 1s ease-out; }
+        @keyframes up { 0% { opacity: 1; transform: translateY(0); } 100% { opacity: 0; transform: translateY(-100px); } }
     </style>
 </head>
 <body>
-
-    <div class="balance">Баланс: <span id="user-stars">...</span> ⭐</div>
-
-    <div class="roulette-container">
-        <div class="marker"></div>
-        <div id="track" class="track"></div>
-    </div>
-
-    <button id="spin-btn" class="spin-btn">Крутить за 399 ⭐</button>
+    <div class="score" id="score">0</div>
+    <div class="tap-area" id="tap">🐹</div>
 
     <script>
         const tg = window.Telegram.WebApp;
         tg.expand();
+        let score = 0;
+        const scoreEl = document.getElementById('score');
 
-        let currentBalance = 0;
-        const itemWidth = 100; // 90px + 10px отступы
-        const track = document.getElementById('track');
-        const spinBtn = document.getElementById('spin-btn');
-
-        const itemsList = [
-            {name: "Bear 🧸", rarity: "common"},
-            {name: "Mood 🎒", rarity: "rare"},
-            {name: "Lamp 🪔", rarity: "epic"},
-            {name: "Ring 💍", rarity: "legendary"}
-        ];
-
-        // Запрашиваем баланс у Python-бэкенда
-        fetch(`/get_profile?initData=${encodeURIComponent(tg.initData)}`)
-            .then(res => res.json())
-            .then(data => {
-                currentBalance = data.stars;
-                document.getElementById('user-stars').innerText = currentBalance;
-            })
-            .catch(() => { document.getElementById('user-stars').innerText = "Ошибка"; });
-
-        function buildTrack(winningItem) {
-            track.innerHTML = '';
-            track.style.transition = 'none';
-            track.style.transform = 'translateX(0px)';
-            
-            // Генерируем ленту из 40 предметов (35-й сделаем выигрышным)
-            for(let i = 0; i < 40; i++) {
-                let item = itemsList[Math.floor(Math.random() * itemsList.length)];
-                if (i === 35) item = winningItem; 
-                
-                const card = document.createElement('div');
-                card.className = `item-card ${item.rarity}`;
-                card.innerHTML = `
-                    <span style="font-size:32px">${item.name.split(' ')[1]}</span>
-                    <span style="margin-top:6px; font-weight:bold;">${item.name.split(' ')[0]}</span>
-                `;
-                track.appendChild(card);
-            }
-        }
-        
-        spinBtn.addEventListener('click', async () => {
-            if (currentBalance < 399) {
-                alert("Недостаточно звёзд! Начисли их себе через админку бота.");
-                return;
-            }
-            spinBtn.disabled = true;
-
-            try {
-                const response = await fetch(`/open_case`, {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({ initData: tg.initData })
-                });
-                const result = await response.json();
-                
-                if (result.error) {
-                    alert(result.error);
-                    spinBtn.disabled = false;
-                    return;
-                }
-
-                currentBalance = result.new_balance;
-                document.getElementById('user-stars').innerText = currentBalance;
-
-                buildTrack(result.item);
-                
-                setTimeout(() => {
-                    track.style.transition = 'transform 5s cubic-bezier(0.15, 0.85, 0.45, 1)';
-                    // Центрируем 35-й элемент (половина экрана контейнера ~ 180px)
-                    const centerOffset = 180 - (35 * itemWidth) - (itemWidth / 2);
-                    track.style.transform = `translateX(${centerOffset}px)`;
-                }, 50);
-
-                // После остановки рулетки закрываем окно и возвращаем результат боту
-                setTimeout(() => {
-                    tg.sendData(JSON.stringify({status: "opened", item: result.item.name}));
-                }, 5500);
-
-            } catch (error) {
-                alert("Ошибка сервера.");
-                spinBtn.disabled = false;
-            }
+        document.getElementById('tap').addEventListener('click', (e) => {
+            score++;
+            scoreEl.innerText = score;
+            const float = document.createElement('div');
+            float.innerText = "+1";
+            float.className = 'float-text';
+            float.style.left = e.clientX + 'px';
+            float.style.top = e.clientY + 'px';
+            document.body.appendChild(float);
+            setTimeout(() => float.remove(), 1000);
         });
 
-        buildTrack({name: "Case 📦", rarity: "common"});
+        // Отправка результата боту каждые 10 сек
+        setInterval(() => {
+            if(score > 0) {
+                tg.sendData(JSON.stringify({type: 'sync', amount: score}));
+                score = 0; // Сбрасываем локальный счетчик
+                scoreEl.innerText = 0;
+            }
+        }, 10000);
     </script>
 </body>
 </html>
