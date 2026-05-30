@@ -3,139 +3,54 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Интернетометр v2.0</title>
+    <title>GitHub Web App</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
         body {
-            background-color: #0f172a;
-            color: #f8fafc;
-            font-family: 'Segoe UI', sans-serif;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            margin: 0;
-        }
-        .container {
+            font-family: sans-serif;
+            background-color: var(--tg-theme-bg-color, #ffffff);
+            color: var(--tg-theme-text-color, #000000);
             text-align: center;
-            background: #1e293b;
-            padding: 2rem;
-            border-radius: 24px;
-            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
-            width: 90%;
-            max-width: 500px;
+            padding: 50px 20px;
         }
-        .speed-value {
-            font-size: 4rem;
-            font-weight: bold;
-            color: #38bdf8;
-            margin: 10px 0;
-        }
-        .stats-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 15px;
+        button {
+            padding: 12px 24px;
+            font-size: 16px;
+            background-color: var(--tg-theme-button-color, #248bcf);
+            color: var(--tg-theme-button-text-color, #ffffff);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
             margin-top: 20px;
         }
-        .stat-card {
-            background: #334155;
-            padding: 15px;
-            border-radius: 12px;
-        }
-        .stat-card small { color: #94a3b8; display: block; margin-bottom: 5px; }
-        .stat-card span { font-size: 1.2rem; font-weight: bold; }
-        
-        #start-btn {
-            margin-top: 25px;
-            width: 100%;
-            padding: 15px;
-            font-size: 1.1rem;
-            background: #38bdf8;
-            border: none;
-            border-radius: 12px;
-            color: #0f172a;
-            font-weight: bold;
-            cursor: pointer;
-            transition: 0.3s;
-        }
-        #start-btn:disabled { background: #475569; cursor: not-allowed; }
-        #status { color: #94a3b8; margin-top: 15px; font-size: 0.9rem; }
     </style>
 </head>
 <body>
 
-<div class="container">
-    <h2>Интернетометр</h2>
-    <div class="speed-value" id="dlText">0.0</div>
-    <div style="color: #94a3b8;">Mbps (Download)</div>
+    <h1 id="user_name">Привет!</h1>
+    <p>Этот Web App загружен прямиком из GitHub Pages.</p>
+    
+    <button id="send_data_btn">Отправить статус в чат</button>
 
-    <div class="stats-grid">
-        <div class="stat-card">
-            <small>Upload</small>
-            <span id="ulText">0.0</span>
-        </div>
-        <div class="stat-card">
-            <small>Ping</small>
-            <span id="pingText">0</span> <small style="display:inline">ms</small>
-        </div>
-        <div class="stat-card">
-            <small>Jitter</small>
-            <span id="jitterText">0</span> <small style="display:inline">ms</small>
-        </div>
-        <div class="stat-card">
-            <small>Packet Loss</small>
-            <span id="lossText">0</span> <small style="display:inline">%</small>
-        </div>
-    </div>
+    <script>
+        const tg = window.Telegram.WebApp;
+        tg.expand(); // Раскрываем на максимум
 
-    <button id="start-btn" onclick="startTest()">ЗАПУСТИТЬ ТЕСТ</button>
-    <div id="status">Готов к работе</div>
-</div>
+        // Показываем имя пользователя
+        if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
+            document.getElementById('user_name').innerText = `Привет, ${tg.initDataUnsafe.user.first_name}!`;
+        }
 
-<!-- Библиотека LibreSpeed -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/LibreSpeed/5.2.2/speedtest.js"></script>
-
-<script>
-    function startTest() {
-        const btn = document.getElementById('start-btn');
-        const status = document.getElementById('status');
-        
-        btn.disabled = true;
-        status.innerText = "Поиск сервера...";
-
-        const s = new Speedtest();
-        
-        // Используем публичный список серверов, чтобы не настраивать свой бэкенд
-        s.setParameter("serverList", "https://librespeed.org/backend-servers.php");
-        s.setParameter("telemetry_level", "basic");
-
-        s.onupdate = function(data) {
-            // Состояния теста: 0-не начат, 1-download, 2-ping, 3-upload, 4-завершено, 5-ошибка
-            const testState = data.testState;
+        // Отправка данных при клике
+        document.getElementById('send_data_btn').addEventListener('click', () => {
+            const payload = {
+                source: "GitHub Pages",
+                status: "Всё работает отлично!"
+            };
             
-            if (testState === 1) {
-                status.innerText = "Тестируем входящую скорость...";
-                document.getElementById('dlText').innerText = data.dlStatus;
-            }
-            if (testState === 2) {
-                status.innerText = "Измеряем Ping и Jitter...";
-                document.getElementById('pingText').innerText = data.pingStatus;
-                document.getElementById('jitterText').innerText = data.jitterStatus;
-            }
-            if (testState === 3) {
-                status.innerText = "Тестируем исходящую скорость...";
-                document.getElementById('ulText').innerText = data.ulStatus;
-            }
-        };
-
-        s.onend = function(aborted) {
-            btn.disabled = false;
-            status.innerText = aborted ? "Тест прерван" : "Тестирование завершено";
-        };
-
-        s.start();
-    }
-</script>
-
+            // Отправляем строку JSON обратно в бота
+            tg.sendData(JSON.stringify(payload));
+        });
+    </script>
 </body>
 </html>
-
