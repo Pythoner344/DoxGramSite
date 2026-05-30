@@ -3,54 +3,203 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>GitHub Web App</title>
+    <title>Roulette Stars</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
         body {
-            font-family: sans-serif;
-            background-color: var(--tg-theme-bg-color, #ffffff);
-            color: var(--tg-theme-text-color, #000000);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #0d1b2a;
+            color: #ffffff;
             text-align: center;
-            padding: 50px 20px;
+            margin: 0;
+            padding: 20px;
+            user-select: none;
+            -webkit-user-select: none;
         }
-        button {
-            padding: 12px 24px;
-            font-size: 16px;
-            background-color: var(--tg-theme-button-color, #248bcf);
-            color: var(--tg-theme-button-text-color, #ffffff);
-            border: none;
-            border-radius: 8px;
-            cursor: pointer;
-            margin-top: 20px;
+        
+        .balance { 
+            font-size: 20px; 
+            margin-top: 15px;
+            margin-bottom: 25px; 
+            color: #e0e1dd; 
+        }
+        .balance span { 
+            color: #ffb703; 
+            font-weight: bold; 
+            text-shadow: 0 0 10px rgba(255,183,3,0.3);
+        }
+        
+        /* Контейнер рулетки */
+        .roulette-container {
+            width: 100%;
+            max-width: 360px;
+            height: 130px;
+            border: 2px solid #415a77;
+            border-radius: 16px;
+            margin: 40px auto;
+            position: relative;
+            overflow: hidden;
+            background: #1b263b;
+            box-shadow: inset 0 0 25px rgba(0,0,0,0.6);
+        }
+        
+        /* Визир / Центральный маркер */
+        .marker {
+            position: absolute;
+            top: 0; bottom: 0; left: 50%;
+            width: 4px; background: #ffb703;
+            z-index: 10; transform: translateX(-50%);
+            box-shadow: 0 0 12px #ffb703;
+        }
+        
+        /* Лента с предметами */
+        .track {
+            display: flex;
+            align-items: center;
+            position: absolute;
+            left: 0; top: 15px;
+            height: 100px;
+            will-change: transform;
+        }
+        
+        /* Карточка предмета */
+        .item-card {
+            width: 90px; height: 90px;
+            margin: 0 5px;
+            background: #0d1b2a;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            box-sizing: border-box;
+            flex-shrink: 0;
+        }
+        
+        /* Редкости предметов */
+        .common { border: 2px solid #778da9; box-shadow: inset 0 0 8px rgba(119,141,169,0.2); }
+        .rare { border: 2px solid #00b4d8; box-shadow: inset 0 0 8px rgba(0,180,216,0.2); }
+        .epic { border: 2px solid #7209b7; box-shadow: inset 0 0 8px rgba(114,9,183,0.2); }
+        .legendary { border: 2px solid #ffb703; box-shadow: inset 0 0 8px rgba(255,183,3,0.2); }
+
+        /* Кнопка "Крутить" */
+        .spin-btn {
+            background: #0077b6; color: #fff;
+            border: none; padding: 16px 50px;
+            font-size: 18px; font-weight: bold;
+            border-radius: 50px; cursor: pointer;
+            box-shadow: 0 4px 20px rgba(0,119,182,0.4);
+            transition: background 0.2s, transform 0.1s;
+        }
+        .spin-btn:active { transform: scale(0.96); }
+        .spin-btn:disabled { 
+            background: #415a77; cursor: not-allowed; 
+            box-shadow: none; transform: none; 
         }
     </style>
 </head>
 <body>
 
-    <h1 id="user_name">Привет!</h1>
-    <p>Этот Web App загружен прямиком из GitHub Pages.</p>
-    
-    <button id="send_data_btn">Отправить статус в чат</button>
+    <div class="balance">Баланс: <span id="user-stars">...</span> ⭐</div>
+
+    <div class="roulette-container">
+        <div class="marker"></div>
+        <div id="track" class="track"></div>
+    </div>
+
+    <button id="spin-btn" class="spin-btn">Крутить за 399 ⭐</button>
 
     <script>
         const tg = window.Telegram.WebApp;
-        tg.expand(); // Раскрываем на максимум
+        tg.expand();
 
-        // Показываем имя пользователя
-        if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
-            document.getElementById('user_name').innerText = `Привет, ${tg.initDataUnsafe.user.first_name}!`;
-        }
+        let currentBalance = 0;
+        const itemWidth = 100; // 90px + 10px отступы
+        const track = document.getElementById('track');
+        const spinBtn = document.getElementById('spin-btn');
 
-        // Отправка данных при клике
-        document.getElementById('send_data_btn').addEventListener('click', () => {
-            const payload = {
-                source: "GitHub Pages",
-                status: "Всё работает отлично!"
-            };
+        const itemsList = [
+            {name: "Bear 🧸", rarity: "common"},
+            {name: "Mood 🎒", rarity: "rare"},
+            {name: "Lamp 🪔", rarity: "epic"},
+            {name: "Ring 💍", rarity: "legendary"}
+        ];
+
+        // Запрашиваем баланс у Python-бэкенда
+        fetch(`/get_profile?initData=${encodeURIComponent(tg.initData)}`)
+            .then(res => res.json())
+            .then(data => {
+                currentBalance = data.stars;
+                document.getElementById('user-stars').innerText = currentBalance;
+            })
+            .catch(() => { document.getElementById('user-stars').innerText = "Ошибка"; });
+
+        function buildTrack(winningItem) {
+            track.innerHTML = '';
+            track.style.transition = 'none';
+            track.style.transform = 'translateX(0px)';
             
-            // Отправляем строку JSON обратно в бота
-            tg.sendData(JSON.stringify(payload));
+            // Генерируем ленту из 40 предметов (35-й сделаем выигрышным)
+            for(let i = 0; i < 40; i++) {
+                let item = itemsList[Math.floor(Math.random() * itemsList.length)];
+                if (i === 35) item = winningItem; 
+                
+                const card = document.createElement('div');
+                card.className = `item-card ${item.rarity}`;
+                card.innerHTML = `
+                    <span style="font-size:32px">${item.name.split(' ')[1]}</span>
+                    <span style="margin-top:6px; font-weight:bold;">${item.name.split(' ')[0]}</span>
+                `;
+                track.appendChild(card);
+            }
+        }
+        
+        spinBtn.addEventListener('click', async () => {
+            if (currentBalance < 399) {
+                alert("Недостаточно звёзд! Начисли их себе через админку бота.");
+                return;
+            }
+            spinBtn.disabled = true;
+
+            try {
+                const response = await fetch(`/open_case`, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ initData: tg.initData })
+                });
+                const result = await response.json();
+                
+                if (result.error) {
+                    alert(result.error);
+                    spinBtn.disabled = false;
+                    return;
+                }
+
+                currentBalance = result.new_balance;
+                document.getElementById('user-stars').innerText = currentBalance;
+
+                buildTrack(result.item);
+                
+                setTimeout(() => {
+                    track.style.transition = 'transform 5s cubic-bezier(0.15, 0.85, 0.45, 1)';
+                    // Центрируем 35-й элемент (половина экрана контейнера ~ 180px)
+                    const centerOffset = 180 - (35 * itemWidth) - (itemWidth / 2);
+                    track.style.transform = `translateX(${centerOffset}px)`;
+                }, 50);
+
+                // После остановки рулетки закрываем окно и возвращаем результат боту
+                setTimeout(() => {
+                    tg.sendData(JSON.stringify({status: "opened", item: result.item.name}));
+                }, 5500);
+
+            } catch (error) {
+                alert("Ошибка сервера.");
+                spinBtn.disabled = false;
+            }
         });
+
+        buildTrack({name: "Case 📦", rarity: "common"});
     </script>
 </body>
 </html>
