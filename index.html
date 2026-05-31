@@ -2,77 +2,252 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>OSINT Case Manager</title>
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
+        /* iOS Цветовая палитра и системные переменные */
         :root {
-            --bg: #f5f7fa;
-            --card: #ffffff;
-            --accent: #007aff;
-            --text: #000000;
-        }
-        body { 
-            background: var(--tg-theme-bg-color, var(--bg)); 
-            color: var(--tg-theme-text-color, var(--text)); 
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            margin: 0; padding: 16px;
+            --ios-bg: #f2f2f7;
+            --ios-card: #ffffff;
+            --ios-text: #000000;
+            --ios-secondary-text: #8e8e93;
+            --ios-accent: #007aff;
+            --ios-border: #3c3c4333;
         }
 
-        /* Поиск */
-        .search { 
-            background: var(--tg-theme-secondary-bg-color, #eef1f4); 
-            padding: 12px 20px; 
-            border-radius: 20px; 
-            margin: 10px 0; 
-            display: flex; align-items: center; gap: 10px;
-            font-size: 15px;
+        /* Автоматическая темная тема Telegram */
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --ios-bg: #1c1c1e;
+                --ios-card: #2c2c2e;
+                --ios-text: #ffffff;
+                --ios-secondary-text: #aeaeb2;
+                --ios-accent: #0a84ff;
+                --ios-border: #38383a;
+            }
         }
 
-        /* Карточка базы */
-        .stats-card { 
-            background: var(--tg-theme-secondary-bg-color, #ffffff); 
-            padding: 20px; border-radius: 20px; margin-top: 20px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        body {
+            background-color: var(--ios-bg);
+            color: var(--ios-text);
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+            margin: 0;
+            padding: 16px;
+            padding-bottom: 90px; /* Отступ под нижний таб-бар */
+            -webkit-font-smoothing: antialiased;
         }
 
-        /* Навигация внизу */
-        .tab-bar { 
-            position: fixed; bottom: 0; left: 0; width: 100%; height: 70px;
-            background: var(--tg-theme-bg-color); border-top: 1px solid #ddd;
-            display: flex; justify-content: space-around; align-items: center;
+        /* Заголовок в стиле iOS Grouped List */
+        .section-title {
+            font-size: 13px;
+            text-transform: uppercase;
+            color: var(--ios-secondary-text);
+            margin: 0 0 7px 16px;
+            font-weight: 400;
+            letter-spacing: -0.08px;
         }
-        .tab { font-size: 10px; font-weight: 600; text-align: center; color: #888; }
-        .tab.active { color: var(--tg-theme-button-color, #007aff); }
+
+        /* iOS Контейнер-карточка (Grouped Table View) */
+        .ios-card {
+            background: var(--ios-card);
+            border-radius: 12px;
+            margin-bottom: 24px;
+            overflow: hidden;
+            box-shadow: 0px 1px 3px rgba(0, 0, 0, 0.05);
+        }
+
+        /* Строка внутри карточки */
+        .ios-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            font-size: 16px;
+            border-bottom: 0.5px solid var(--ios-border);
+        }
+        .ios-row:last-child {
+            border-bottom: none;
+        }
+
+        .row-label {
+            font-weight: 400;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .row-value {
+            color: var(--ios-secondary-text);
+            text-align: right;
+            max-width: 60%;
+            word-break: break-word;
+        }
+
+        /* Поле ввода iOS */
+        .ios-input-group {
+            display: flex;
+            background: var(--ios-card);
+            border-radius: 12px;
+            padding: 4px 8px;
+            margin-bottom: 20px;
+        }
+        .ios-input {
+            width: 100%;
+            border: none;
+            background: transparent;
+            padding: 12px 8px;
+            font-size: 17px;
+            color: var(--ios-text);
+            outline: none;
+        }
+
+        /* Кнопка iOS */
+        .ios-btn {
+            width: 100%;
+            background: var(--ios-accent);
+            color: #ffffff;
+            border: none;
+            padding: 14px;
+            border-radius: 12px;
+            font-size: 17px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        .ios-btn:active {
+            opacity: 0.8;
+        }
+
+        /* Навигационная панель внизу (iOS Tab Bar) */
+        .ios-tab-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 64px;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-top: 0.5px solid var(--ios-border);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            z-index: 999;
+        }
+        @media (prefers-color-scheme: dark) {
+            .ios-tab-bar {
+                background: rgba(44, 44, 46, 0.85);
+            }
+        }
+
+        .tab-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-size: 10px;
+            font-weight: 500;
+            color: var(--ios-secondary-text);
+            cursor: pointer;
+            gap: 4px;
+        }
+        .tab-item.active {
+            color: var(--ios-accent);
+        }
+        .tab-icon {
+            font-size: 22px;
+        }
     </style>
 </head>
 <body>
 
-    <h2 style="margin: 10px 0;">ReconVault</h2>
+    <!-- Заголовок приложения -->
+    <h1 style="font-size: 28px; font-weight: 700; margin: 10px 0 20px 8px; letter-spacing: -0.5px;">Проводник</h1>
 
-    <div class="search">🔍 <span>Ищи софт, книги, гайды...</span></div>
-
-    <div style="display: flex; gap: 10px; margin-top: 15px;">
-        <div style="background: var(--tg-theme-button-color); color: white; padding: 8px 20px; border-radius: 15px;">All</div>
-        <div style="background: var(--tg-theme-secondary-bg-color); padding: 8px 20px; border-radius: 15px;">Софты</div>
+    <!-- Секция быстрого поиска (создание дела) -->
+    <div class="section-title">Новое исследование</div>
+    <div class="ios-input-group">
+        <input type="text" class="ios-input" id="search-query" placeholder="Номер, email или никнейм...">
     </div>
+    <button class="ios-btn" id="search-btn" style="margin-bottom: 30px;">Запустить анализ</button>
 
-    <div class="stats-card">
-        <div style="font-weight: 800; font-size: 16px;">Топ рефералов</div>
-        <div style="margin-top: 15px; display: flex; justify-content: space-between; align-items: center;">
-            <div style="display: flex; align-items: center; gap: 10px;">
-                <div style="background: #ffd700; padding: 5px 10px; border-radius: 8px; font-weight: bold;">#1</div>
-                User #1
+    <!-- Секция результатов / Сводка по делу -->
+    <div id="case-results" style="display: none;">
+        <div class="section-title">Карточка объекта (Дело #2940)</div>
+        <div class="ios-card">
+            <div class="ios-row">
+                <div class="row-label">👤 ФИО</div>
+                <div class="row-value" id="res-fio">Потемкина Т. Б.</div>
             </div>
-            <div style="font-weight: 800; font-size: 18px;">400</div>
+            <div class="ios-row">
+                <div class="row-label">📅 Рождение</div>
+                <div class="row-value" id="res-birth">22.02.1966 (60 лет)</div>
+            </div>
+            <div class="ios-row">
+                <div class="row-label">📱 Телефон</div>
+                <div class="row-value" id="res-phone">79533776300</div>
+            </div>
+        </div>
+
+        <div class="section-title">Связанные цифровые профили</div>
+        <div class="ios-card">
+            <div class="ios-row">
+                <div class="row-label">✈️ Telegram</div>
+                <div class="row-value" id="res-tg">@ribcicwi</div>
+            </div>
+            <div class="ios-row">
+                <div class="row-label">🌐 ВКонтакте</div>
+                <div class="row-value" id="res-vk">id25061996</div>
+            </div>
+            <div class="ios-row">
+                <div class="row-label">📧 Почта</div>
+                <div class="row-value" id="res-email">aganes.aganes@bk.ru</div>
+            </div>
         </div>
     </div>
 
-    <div class="tab-bar">
-        <div class="tab active">🏠<br>Архив</div>
-        <div class="tab">⭐<br>PRO</div>
-        <div class="tab">🔍<br>Поиск</div>
-        <div class="tab">👤<br>Профиль</div>
+    <!-- Нативная нижняя панель навигации iOS -->
+    <div class="ios-tab-bar">
+        <div class="tab-item active">
+            <span class="tab-icon">📁</span>
+            <span>Дела</span>
+        </div>
+        <div class="tab-item">
+            <span class="tab-icon">🔍</span>
+            <span>Поиск</span>
+        </div>
+        <div class="tab-item">
+            <span class="tab-icon">👤</span>
+            <span>Профиль</span>
+        </div>
     </div>
 
+    <script>
+        // Инициализация Telegram WebApp API
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+        tg.ready();
+
+        // Простая имитация логики работы OSINT-помощника
+        document.getElementById('search-btn').addEventListener('click', () => {
+            const query = document.getElementById('search-query').value.trim();
+            if (!query) {
+                tg.showAlert("Пожалуйста, введите данные для поиска");
+                return;
+            }
+
+            // Показываем блок с карточками результатов
+            document.getElementById('case-results').style.display = 'block';
+            
+            // Прокручиваем экран к результатам
+            document.getElementById('case-results').scrollIntoView({ behavior: 'smooth' });
+
+            // Отправляем структурированное событие боту (для логов или синхронизации с бэкендом)
+            tg.sendData(JSON.stringify({
+                action: "new_case",
+                input: query
+            }));
+        });
+    </style>
 </body>
 </html>
