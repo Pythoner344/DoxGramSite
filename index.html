@@ -1,5 +1,4 @@
 <!DOCTYPE html>
-
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
@@ -22,21 +21,26 @@
     margin:0;
     padding:0;
     box-sizing:border-box;
+    -webkit-tap-highlight-color:transparent;
 }
 
-body{
-    font-family:-apple-system,BlinkMacSystemFont,Inter,sans-serif;
+html,body{
+    width:100%;
+    min-height:100dvh;
     background:var(--bg);
     color:var(--text);
-    min-height:100vh;
+    font-family:-apple-system,BlinkMacSystemFont,Inter,sans-serif;
+    overflow-x:hidden;
 }
 
+/* скрытие */
 .hidden{
     display:none !important;
 }
 
+/* CAPTCHA */
 #captchaPage{
-    min-height:100vh;
+    min-height:100dvh;
     display:flex;
     align-items:center;
     justify-content:center;
@@ -97,17 +101,13 @@ input{
     cursor:pointer;
 }
 
-.error{
-    color:#ff6b6b;
-    text-align:center;
-    margin-top:10px;
-}
-
+/* APP */
 #app{
     padding:20px;
     padding-bottom:110px;
 }
 
+/* tabs */
 .tab{
     display:none;
 }
@@ -116,178 +116,118 @@ input{
     display:block;
 }
 
-.hero{
+/* карточки */
+.hero, .profile{
     background:var(--card);
     border:1px solid var(--border);
     border-radius:24px;
-    padding:35px;
+    padding:30px;
     text-align:center;
 }
 
-.hero h2{
-    margin-bottom:10px;
-}
-
-.hero p{
-    color:var(--secondary);
-}
-
-.profile{
-    background:var(--card);
-    border:1px solid var(--border);
-    border-radius:24px;
-    padding:35px;
-    text-align:center;
-}
-
+/* navbar */
 .navbar{
     position:fixed;
-    left:15px;
-    right:15px;
-    bottom:15px;
-
+    left:12px;
+    right:12px;
+    bottom:12px;
     height:70px;
-
-    background:#1c1c1e;
+    background:rgba(28,28,30,0.95);
     border:1px solid var(--border);
-
     border-radius:20px;
-
     display:flex;
     justify-content:space-around;
     align-items:center;
+    z-index:9999;
 }
 
 .nav-item{
     background:none;
     border:none;
     color:white;
-    cursor:pointer;
     display:flex;
     flex-direction:column;
     align-items:center;
     gap:4px;
+    font-size:14px;
 }
 
+/* toast */
 .toast{
     position:fixed;
     left:50%;
-    bottom:100px;
-
+    bottom:90px;
     transform:translateX(-50%);
-
     background:var(--accent);
     color:white;
-
-    padding:12px 20px;
+    padding:12px 18px;
     border-radius:14px;
-
-    display:none;
+    opacity:0;
+    transition:.3s;
+    pointer-events:none;
 }
 
 .toast.show{
-    display:block;
+    opacity:1;
+    bottom:100px;
 }
 </style>
-
 </head>
+
 <body>
 
+<!-- CAPTCHA -->
 <div id="captchaPage">
+    <div class="card">
 
-```
-<div class="card">
+        <div class="logo">🛡️</div>
 
-    <div class="logo">🛡️</div>
+        <h2 class="title">Проверка</h2>
+        <div class="subtitle">Подтвердите что вы человек</div>
 
-    <h2 class="title">Проверка</h2>
+        <div id="question" class="question"></div>
 
-    <div class="subtitle">
-        Подтвердите что вы человек
+        <input id="answer" type="number" placeholder="Введите ответ">
+
+        <button id="captchaBtn" class="btn">Продолжить</button>
+
     </div>
-
-    <div id="question" class="question"></div>
-
-    <input id="answer" type="number" placeholder="Введите ответ">
-
-    <button id="captchaBtn" class="btn">
-        Продолжить
-    </button>
-
-    <div id="error" class="error"></div>
-
-</div>
-```
-
 </div>
 
+<!-- APP -->
 <div id="app" class="hidden">
 
-```
-<div id="homeTab" class="tab active">
+    <div id="homeTab" class="tab active">
+        <div class="hero">
+            <h2>🚧 В разработке</h2>
+            <p>Сервис пока в разработке</p>
+        </div>
+    </div>
 
-    <div class="hero">
+    <div id="profileTab" class="tab">
+        <div class="profile">
+            <h2>👤 Профиль</h2>
+            <p>Telegram User</p>
+        </div>
+    </div>
 
-        <h2>🚧 В разработке</h2>
-
-        <p>
-            Сервис находится в активной разработке.
-            Новые функции появятся в ближайших обновлениях.
-        </p>
-
+    <div class="navbar">
+        <button class="nav-item" id="homeBtn">🏠<span>Главная</span></button>
+        <button class="nav-item" id="profileBtn">👤<span>Профиль</span></button>
     </div>
 
 </div>
 
-<div id="profileTab" class="tab">
-
-    <div class="profile">
-
-        <h2>👤 Профиль</h2>
-
-        <p id="profileText">
-            Пользователь Telegram
-        </p>
-
-    </div>
-
-</div>
-
-<div class="navbar">
-
-    <button id="homeBtn" class="nav-item">
-        <div>🏠</div>
-        <span>Главная</span>
-    </button>
-
-    <button id="profileBtn" class="nav-item">
-        <div>👤</div>
-        <span>Профиль</span>
-    </button>
-
-</div>
-```
-
-</div>
-
-<div id="toast" class="toast">
-    Добро пожаловать 👋
-</div>
+<div id="toast" class="toast">Добро пожаловать 👋</div>
 
 <script>
 document.addEventListener("DOMContentLoaded", () => {
 
-    if(window.Telegram && Telegram.WebApp){
+    if(window.Telegram?.WebApp){
         Telegram.WebApp.ready();
         Telegram.WebApp.expand();
+        Telegram.WebApp.disableVerticalSwipes?.();
     }
-
-    let a = Math.floor(Math.random() * 10) + 1;
-    let b = Math.floor(Math.random() * 10) + 1;
-
-    const question = document.getElementById("question");
-    const answer = document.getElementById("answer");
-    const captchaBtn = document.getElementById("captchaBtn");
 
     const captchaPage = document.getElementById("captchaPage");
     const app = document.getElementById("app");
@@ -298,12 +238,19 @@ document.addEventListener("DOMContentLoaded", () => {
     const homeBtn = document.getElementById("homeBtn");
     const profileBtn = document.getElementById("profileBtn");
 
-    const error = document.getElementById("error");
+    const answer = document.getElementById("answer");
+    const captchaBtn = document.getElementById("captchaBtn");
+    const question = document.getElementById("question");
+
+    const toast = document.getElementById("toast");
+
+    // CAPTCHA
+    let a = Math.floor(Math.random()*10)+1;
+    let b = Math.floor(Math.random()*10)+1;
 
     question.textContent = `${a} + ${b} = ?`;
 
     function showToast(text){
-        const toast = document.getElementById("toast");
         toast.textContent = text;
         toast.classList.add("show");
 
@@ -312,31 +259,22 @@ document.addEventListener("DOMContentLoaded", () => {
         }, 2500);
     }
 
-    function openTab(name){
-
+    function openTab(tab){
         homeTab.classList.remove("active");
         profileTab.classList.remove("active");
 
-        if(name === "home"){
-            homeTab.classList.add("active");
-        }else{
-            profileTab.classList.add("active");
-        }
+        if(tab === "home") homeTab.classList.add("active");
+        else profileTab.classList.add("active");
     }
 
-    homeBtn.addEventListener("click", () => {
-        openTab("home");
-    });
-
-    profileBtn.addEventListener("click", () => {
-        openTab("profile");
-    });
+    homeBtn.addEventListener("click", () => openTab("home"));
+    profileBtn.addEventListener("click", () => openTab("profile"));
 
     captchaBtn.addEventListener("click", () => {
 
-        const value = parseInt(answer.value);
+        const val = Number(answer.value);
 
-        if(value === a + b){
+        if(val === a + b){
 
             captchaPage.classList.add("hidden");
             app.classList.remove("hidden");
@@ -344,9 +282,7 @@ document.addEventListener("DOMContentLoaded", () => {
             showToast("Добро пожаловать 👋");
 
         }else{
-
-            error.textContent = "Неверный ответ";
-
+            showToast("Неверный ответ");
         }
 
     });
