@@ -2,478 +2,286 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#0f0f10">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 
-<title>OSINT Notes</title>
-
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<title>OSINT Platform</title>
 
 <style>
 :root{
     --bg:#0f0f10;
-    --surface:#1c1c1e;
-    --surface-2:#25262b;
-    --text:#ffffff;
-    --secondary:#9ca3af;
+    --card:rgba(30,30,35,.85);
     --accent:#229ED9;
-    --border:#2d2f36;
-    --success:#22c55e;
+    --text:#fff;
+    --secondary:#9ca3af;
+    --border:rgba(255,255,255,.08);
 }
 
 *{
     margin:0;
     padding:0;
     box-sizing:border-box;
-    -webkit-tap-highlight-color:transparent;
 }
 
-html,
 body{
-    background:var(--bg);
+    background:
+        radial-gradient(circle at top,#1f2937,#0f0f10);
     color:var(--text);
     font-family:
-        Roboto,
         Inter,
         -apple-system,
         BlinkMacSystemFont,
         sans-serif;
-}
 
-body{
-    padding:16px;
-    padding-bottom:120px;
-}
+    min-height:100vh;
 
-.container{
-    max-width:900px;
-    margin:auto;
-}
+    display:flex;
+    justify-content:center;
+    align-items:center;
 
-.header{
-    margin-bottom:20px;
-}
-
-.header h1{
-    font-size:30px;
-    font-weight:700;
-}
-
-.header p{
-    margin-top:6px;
-    color:var(--secondary);
+    padding:20px;
 }
 
 .card{
-    background:var(--surface);
-    border:1px solid var(--border);
-    border-radius:20px;
-    padding:16px;
-    margin-bottom:14px;
-}
-
-.card h3{
-    margin-bottom:10px;
-    font-size:15px;
-}
-
-input,
-textarea,
-select{
     width:100%;
-    background:var(--surface-2);
-    border:1px solid transparent;
-    color:white;
-    border-radius:14px;
-    padding:14px;
-    font-size:15px;
+    max-width:420px;
+
+    background:var(--card);
+
+    backdrop-filter:blur(30px);
+
+    border:1px solid var(--border);
+
+    border-radius:28px;
+
+    padding:28px;
+
+    box-shadow:
+        0 20px 50px rgba(0,0,0,.4);
+
+    animation:fade .5s ease;
+}
+
+.logo{
+    width:70px;
+    height:70px;
+
+    margin:auto;
+    margin-bottom:20px;
+
+    border-radius:20px;
+
+    background:linear-gradient(
+        135deg,
+        #229ED9,
+        #4fc3ff
+    );
+
+    display:flex;
+    align-items:center;
+    justify-content:center;
+
+    font-size:32px;
+}
+
+h1{
+    text-align:center;
+    margin-bottom:8px;
+}
+
+.subtitle{
+    text-align:center;
+    color:var(--secondary);
+    margin-bottom:25px;
+}
+
+.question{
+    text-align:center;
+    margin-bottom:15px;
+    font-size:18px;
+}
+
+input{
+    width:100%;
+    height:55px;
+
+    border:none;
     outline:none;
-    transition:.2s;
+
+    border-radius:16px;
+
+    background:#25262b;
+
+    color:white;
+
+    padding:15px;
+
+    font-size:16px;
 }
 
-input:focus,
-textarea:focus,
-select:focus{
-    border-color:var(--accent);
+button{
+    width:100%;
+    height:55px;
+
+    margin-top:15px;
+
+    border:none;
+
+    border-radius:16px;
+
+    background:var(--accent);
+
+    color:white;
+
+    font-size:16px;
+    font-weight:600;
+
+    cursor:pointer;
 }
 
-textarea{
-    min-height:120px;
-    resize:vertical;
+.error{
+    color:#ff6b6b;
+    text-align:center;
+    margin-top:12px;
 }
 
-.grid{
-    display:grid;
-    gap:12px;
+.hidden{
+    display:none;
 }
 
-@media(min-width:768px){
-    .grid-2{
-        grid-template-columns:1fr 1fr;
-    }
+.dev{
+    text-align:center;
 }
 
-.badge{
-    display:inline-block;
-    padding:6px 12px;
-    border-radius:999px;
-    background:rgba(34,158,217,.15);
-    color:#55baf0;
-    font-size:12px;
+.dev h2{
+    font-size:34px;
     margin-bottom:12px;
 }
 
-.report{
-    white-space:pre-wrap;
-    line-height:1.7;
-    color:#e5e7eb;
+.dev p{
+    color:var(--secondary);
+    line-height:1.6;
 }
 
-.action-bar{
-    position:fixed;
-    left:0;
-    right:0;
-    bottom:0;
-    padding:12px;
-    background:rgba(15,15,16,.95);
-    backdrop-filter:blur(20px);
-    border-top:1px solid var(--border);
-}
+.loader{
+    width:60px;
+    height:60px;
 
-.actions{
-    max-width:900px;
     margin:auto;
-    display:flex;
-    gap:10px;
+    margin-bottom:25px;
+
+    border:4px solid rgba(255,255,255,.15);
+    border-top:4px solid var(--accent);
+
+    border-radius:50%;
+
+    animation:spin 1s linear infinite;
 }
 
-.button{
-    flex:1;
-    height:54px;
-    border:none;
-    border-radius:16px;
-    cursor:pointer;
-    font-size:15px;
-    font-weight:600;
-}
-
-.primary{
-    background:var(--accent);
-    color:white;
-}
-
-.secondary{
-    background:var(--surface);
-    color:white;
-    border:1px solid var(--border);
-}
-
-.status{
-    margin-top:10px;
-    font-size:13px;
-    color:var(--success);
-}
-
-::-webkit-scrollbar{
-    width:6px;
-}
-
-::-webkit-scrollbar-thumb{
-    background:#333;
-    border-radius:10px;
-}
-</style>
-</head>
-
-<body>
-
-<div class="container">
-
-<div class="header">
-    <h1>🕵️ OSINT Notes</h1>
-    <p>Telegram Mini App • Сбор и структурирование информации</p>
-</div>
-
-<div class="grid grid-2">
-
-<div class="card">
-    <h3>Категория</h3>
-    <select id="category">
-        <option>Общий отчет</option>
-        <option>Физическое лицо</option>
-        <option>Компания</option>
-        <option>Телефон</option>
-        <option>Email</option>
-        <option>Социальные сети</option>
-        <option>Домен</option>
-        <option>IP адрес</option>
-    </select>
-</div>
-
-<div class="card">
-    <h3>Приоритет</h3>
-    <select id="priority">
-        <option>Low</option>
-        <option selected>Medium</option>
-        <option>High</option>
-        <option>Critical</option>
-    </select>
-</div>
-
-</div>
-
-<div class="card">
-    <h3>🎯 Субъект исследования</h3>
-    <input id="target" placeholder="Имя, никнейм, компания..." />
-</div>
-
-<div class="grid grid-2">
-
-<div class="card">
-    <h3>📱 Телефоны</h3>
-    <textarea id="phones"></textarea>
-</div>
-
-<div class="card">
-    <h3>📧 Email</h3>
-    <textarea id="emails"></textarea>
-</div>
-
-</div>
-
-<div class="grid grid-2">
-
-<div class="card">
-    <h3>🌐 Домены / Сайты</h3>
-    <textarea id="domains"></textarea>
-</div>
-
-<div class="card">
-    <h3>🔗 Социальные сети</h3>
-    <textarea id="socials"></textarea>
-</div>
-
-</div>
-
-<div class="card">
-    <h3>📍 Геолокация</h3>
-    <textarea id="locations"></textarea>
-</div>
-
-<div class="card">
-    <h3>🏢 Организации</h3>
-    <textarea id="organizations"></textarea>
-</div>
-
-<div class="card">
-    <h3>📝 Основные заметки</h3>
-    <textarea id="notes"></textarea>
-</div>
-
-<div class="card">
-    <h3>⚠️ Риски и выводы</h3>
-    <textarea id="risks"></textarea>
-</div>
-
-<div class="card">
-    <h3>🏷 Теги</h3>
-    <input id="tags" placeholder="osint, investigation, social..." />
-</div>
-
-<div class="card">
-    <span class="badge">ПРЕДПРОСМОТР ОТЧЕТА</span>
-    <div id="report" class="report">
-Нажмите «Сформировать»
-    </div>
-</div>
-
-<div id="saved" class="status"></div>
-
-</div>
-
-<div class="action-bar">
-    <div class="actions">
-
-        <button class="button secondary" onclick="generateReport()">
-            📋 Отчет
-        </button>
-
-        <button class="button primary" onclick="sendToTelegram()">
-            📤 Отправить
-        </button>
-
-    </div>
-</div>
-
-<script>
-const tg = window.Telegram.WebApp;
-
-tg.ready();
-tg.expand();
-
-const fields = [
-'category',
-'priority',
-'target',
-'phones',
-'emails',
-'domains',
-'socials',
-'locations',
-'organizations',
-'notes',
-'risks',
-'tags'
-];
-
-function saveData(){
-
-    let data = {};
-
-    fields.forEach(field=>{
-        data[field] = document.getElementById(field).value;
-    });
-
-    localStorage.setItem(
-        'osint_notes',
-        JSON.stringify(data)
-    );
-
-    document.getElementById("saved").innerText =
-        "✓ Автосохранено";
-
-    setTimeout(()=>{
-        document.getElementById("saved").innerText = "";
-    },1500);
-}
-
-function loadData(){
-
-    const data =
-        localStorage.getItem('osint_notes');
-
-    if(!data) return;
-
-    const parsed = JSON.parse(data);
-
-    fields.forEach(field=>{
-        if(parsed[field] !== undefined){
-            document.getElementById(field).value =
-                parsed[field];
-        }
-    });
-
-    generateReport();
-}
-
-fields.forEach(field=>{
-    document.addEventListener(
-        "input",
-        saveData
-    );
-});
-
-function generateReport(){
-
-    const report = `
-
-OSINT REPORT
-
-━━━━━━━━━━━━━━━━━━
-
-Категория:
-${category.value}
-
-Приоритет:
-${priority.value}
-
-Субъект:
-${target.value}
-
-━━━━━━━━━━━━━━━━━━
-
-Телефоны:
-${phones.value}
-
-━━━━━━━━━━━━━━━━━━
-
-Email:
-${emails.value}
-
-━━━━━━━━━━━━━━━━━━
-
-Домены:
-${domains.value}
-
-━━━━━━━━━━━━━━━━━━
-
-Социальные сети:
-${socials.value}
-
-━━━━━━━━━━━━━━━━━━
-
-Локации:
-${locations.value}
-
-━━━━━━━━━━━━━━━━━━
-
-Организации:
-${organizations.value}
-
-━━━━━━━━━━━━━━━━━━
-
-Заметки:
-${notes.value}
-
-━━━━━━━━━━━━━━━━━━
-
-Риски:
-${risks.value}
-
-━━━━━━━━━━━━━━━━━━
-
-Теги:
-${tags.value}
-
-━━━━━━━━━━━━━━━━━━
-
-Дата:
-${new Date().toLocaleString()}
-
-`;
-
-    document.getElementById('report').textContent =
-        report;
-
-    return report;
-}
-
-function sendToTelegram(){
-
-    const report = generateReport();
-
-    if(window.Telegram &&
-       Telegram.WebApp){
-
-        Telegram.WebApp.sendData(
-            JSON.stringify({
-                type:"osint_report",
-                report:report
-            })
-        );
-
-        Telegram.WebApp.showAlert(
-            "Отчет отправлен боту"
-        );
-
-    } else {
-
-        alert(report);
-
+@keyframes spin{
+    to{
+        transform:rotate(360deg);
     }
 }
 
-loadData();
+@keyframes fade{
+    from{
+        opacity:0;
+        transform:translateY(20px);
+    }
+    to{
+        opacity:1;
+        transform:translateY(0);
+    }
+}
+</style>
+</head>
+<body>
+
+<div class="card">
+
+<div id="captchaPage">
+
+<div class="logo">
+🛡️
+</div>
+
+<h1>OSINT Platform</h1>
+
+<div class="subtitle">
+Подтвердите, что вы человек
+</div>
+
+<div class="question" id="question">
+5 + 3 = ?
+</div>
+
+<input
+id="answer"
+placeholder="Введите ответ">
+
+<button onclick="checkCaptcha()">
+Продолжить
+</button>
+
+<div class="error" id="error"></div>
+
+</div>
+
+<div
+id="devPage"
+class="hidden">
+
+<div class="dev">
+
+<div class="loader"></div>
+
+<h2>🚧 В разработке</h2>
+
+<p>
+Платформа находится в активной разработке.<br><br>
+
+Скоро здесь появятся новые возможности.
+</p>
+
+</div>
+
+</div>
+
+</div>
+
+<script>
+let a = Math.floor(Math.random()*10)+1;
+let b = Math.floor(Math.random()*10)+1;
+
+document.getElementById("question")
+.innerText = `${a} + ${b} = ?`;
+
+function checkCaptcha(){
+
+    const value =
+        Number(
+            document.getElementById("answer").value
+        );
+
+    if(value === a + b){
+
+        document
+            .getElementById("captchaPage")
+            .classList.add("hidden");
+
+        document
+            .getElementById("devPage")
+            .classList.remove("hidden");
+
+    }else{
+
+        document
+            .getElementById("error")
+            .innerText =
+            "Неверный ответ";
+
+    }
+}
 </script>
 
 </body>
