@@ -1,15 +1,15 @@
 <!DOCTYPE html>
+
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Глаз Бога</title>
 
 <style>
 :root{
     --bg:#0f0f10;
-    --card:rgba(30,30,35,.85);
+    --card:rgba(28,28,30,.88);
     --accent:#229ED9;
     --text:#fff;
     --secondary:#9ca3af;
@@ -20,24 +20,32 @@
     margin:0;
     padding:0;
     box-sizing:border-box;
+    -webkit-tap-highlight-color:transparent;
 }
 
 body{
+    min-height:100vh;
     background:
-        radial-gradient(circle at top,#1f2937,#0f0f10);
+        radial-gradient(circle at top,#1f2937,#0f0f10 60%);
     color:var(--text);
     font-family:
         Inter,
         -apple-system,
         BlinkMacSystemFont,
         sans-serif;
+}
 
+.hidden{
+    display:none;
+}
+
+/* CAPTCHA */
+
+#captchaPage{
     min-height:100vh;
-
     display:flex;
     justify-content:center;
     align-items:center;
-
     padding:20px;
 }
 
@@ -46,72 +54,69 @@ body{
     max-width:420px;
 
     background:var(--card);
-
     backdrop-filter:blur(30px);
 
     border:1px solid var(--border);
 
     border-radius:28px;
-
-    padding:28px;
+    padding:30px;
 
     box-shadow:
-        0 20px 50px rgba(0,0,0,.4);
-
-    animation:fade .5s ease;
+        0 20px 60px rgba(0,0,0,.35);
 }
 
 .logo{
-    width:70px;
-    height:70px;
+    width:80px;
+    height:80px;
 
-    margin:auto;
-    margin-bottom:20px;
-
-    border-radius:20px;
-
-    background:linear-gradient(
-        135deg,
-        #229ED9,
-        #4fc3ff
-    );
+    margin:auto auto 20px;
 
     display:flex;
     align-items:center;
     justify-content:center;
 
-    font-size:32px;
+    border-radius:24px;
+
+    background:linear-gradient(
+        135deg,
+        #229ED9,
+        #57c4ff
+    );
+
+    font-size:36px;
 }
 
 h1{
     text-align:center;
-    margin-bottom:8px;
 }
 
 .subtitle{
+    margin-top:8px;
     text-align:center;
     color:var(--secondary);
-    margin-bottom:25px;
 }
 
 .question{
+    margin-top:25px;
     text-align:center;
-    margin-bottom:15px;
-    font-size:18px;
+    font-size:22px;
+    font-weight:600;
 }
 
 input{
     width:100%;
     height:55px;
 
-    border:none;
-    outline:none;
-
-    border-radius:16px;
+    margin-top:15px;
 
     background:#25262b;
 
+    border:none;
+    outline:none;
+
     color:white;
+
+    border-radius:16px;
 
     padding:15px;
 
@@ -139,139 +144,347 @@ button{
 }
 
 .error{
-    color:#ff6b6b;
-    text-align:center;
     margin-top:12px;
+    text-align:center;
+    color:#ff6666;
 }
 
-.hidden{
-    display:none;
+/* APP */
+
+#app{
+    min-height:100vh;
+    padding:20px;
+    padding-bottom:120px;
 }
 
-.dev{
+.hero{
+    margin-top:40px;
+
+    background:var(--card);
+    border:1px solid var(--border);
+
+    backdrop-filter:blur(20px);
+
+    border-radius:28px;
+
+    padding:40px 25px;
+
     text-align:center;
 }
 
-.dev h2{
-    font-size:34px;
-    margin-bottom:12px;
+.hero-icon{
+    font-size:70px;
+    margin-bottom:15px;
 }
 
-.dev p{
+.hero h2{
+    font-size:32px;
+    margin-bottom:10px;
+}
+
+.hero p{
     color:var(--secondary);
-    line-height:1.6;
+    line-height:1.7;
 }
 
-.loader{
-    width:60px;
-    height:60px;
+.profile-card{
+    margin-top:40px;
+
+    background:var(--card);
+
+    border:1px solid var(--border);
+
+    border-radius:28px;
+
+    text-align:center;
+
+    padding:35px;
+}
+
+.avatar{
+    width:90px;
+    height:90px;
 
     margin:auto;
-    margin-bottom:25px;
 
-    border:4px solid rgba(255,255,255,.15);
-    border-top:4px solid var(--accent);
+    display:flex;
+    align-items:center;
+    justify-content:center;
 
     border-radius:50%;
 
-    animation:spin 1s linear infinite;
+    background:#25262b;
+
+    font-size:42px;
 }
 
-@keyframes spin{
-    to{
-        transform:rotate(360deg);
-    }
+.profile-card h2{
+    margin-top:15px;
 }
 
-@keyframes fade{
-    from{
-        opacity:0;
-        transform:translateY(20px);
-    }
-    to{
-        opacity:1;
-        transform:translateY(0);
-    }
+.profile-card p{
+    color:var(--secondary);
+    margin-top:8px;
+}
+
+/* TABS */
+
+.tab{
+    display:none;
+}
+
+.tab.active{
+    display:block;
+}
+
+/* NAVBAR */
+
+.navbar{
+    position:fixed;
+
+    left:15px;
+    right:15px;
+    bottom:15px;
+
+    height:75px;
+
+    background:rgba(28,28,30,.92);
+
+    backdrop-filter:blur(25px);
+
+    border:1px solid var(--border);
+
+    border-radius:24px;
+
+    display:flex;
+    justify-content:space-around;
+    align-items:center;
+
+    z-index:1000;
+}
+
+.nav-btn{
+    background:none;
+    border:none;
+
+    color:white;
+
+    display:flex;
+    flex-direction:column;
+
+    align-items:center;
+
+    gap:3px;
+
+    font-size:22px;
+
+    cursor:pointer;
+}
+
+.nav-btn span{
+    font-size:12px;
+}
+
+/* TOAST */
+
+#toast{
+    position:fixed;
+
+    left:50%;
+    bottom:110px;
+
+    transform:translateX(-50%) translateY(100px);
+
+    background:#229ED9;
+
+    color:white;
+
+    padding:14px 24px;
+
+    border-radius:16px;
+
+    font-weight:600;
+
+    opacity:0;
+
+    transition:.35s;
+
+    z-index:9999;
+}
+
+#toast.show{
+    opacity:1;
+    transform:translateX(-50%) translateY(0);
 }
 </style>
+
 </head>
 <body>
 
-<div class="card">
+<!-- CAPTCHA -->
 
 <div id="captchaPage">
 
-<div class="logo">
-🛡️
+```
+<div class="card">
+
+    <div class="logo">🛡️</div>
+
+    <h1>Глаз Бога Платформа</h1>
+
+    <div class="subtitle">
+        Подтвердите, что вы человек
+    </div>
+
+    <div class="question" id="question">
+        1 + 1 = ?
+    </div>
+
+    <input
+        id="answer"
+        placeholder="Введите ответ">
+
+    <button onclick="checkCaptcha()">
+        Продолжить
+    </button>
+
+    <div
+        class="error"
+        id="error">
+    </div>
+
+</div>
+```
+
 </div>
 
-<h1>OSINT Platform</h1>
+<!-- APP -->
 
-<div class="subtitle">
-Подтвердите, что вы человек
-</div>
+<div id="app" class="hidden">
 
-<div class="question" id="question">
-5 + 3 = ?
-</div>
+```
+<div
+    id="homeTab"
+    class="tab active">
 
-<input
-id="answer"
-placeholder="Введите ответ">
+    <div class="hero">
 
-<button onclick="checkCaptcha()">
-Продолжить
-</button>
+        <div class="hero-icon">
+            🚧
+        </div>
 
-<div class="error" id="error"></div>
+        <h2>В разработке</h2>
+
+        <p>
+            Добро пожаловать в платформу OSINT.
+
+            <br><br>
+
+            Сейчас сервис находится
+            в активной разработке.
+
+            <br><br>
+
+            Следите за обновлениями.
+        </p>
+
+    </div>
 
 </div>
 
 <div
-id="devPage"
-class="hidden">
+    id="profileTab"
+    class="tab">
 
-<div class="dev">
+    <div class="profile-card">
 
-<div class="loader"></div>
+        <div class="avatar">
+            👤
+        </div>
 
-<h2>🚧 В разработке</h2>
+        <h2>Профиль</h2>
 
-<p>
-Платформа находится в активной разработке.<br><br>
+        <p>
+            Telegram Mini App User
+        </p>
 
-Скоро здесь появятся новые возможности.
-</p>
+    </div>
 
 </div>
 
+<div class="navbar">
+
+    <button
+        class="nav-btn"
+        onclick="openTab('home')">
+
+        🏠
+        <span>Главная</span>
+
+    </button>
+
+    <button
+        class="nav-btn"
+        onclick="openTab('profile')">
+
+        👤
+        <span>Профиль</span>
+
+    </button>
+
+</div>
+```
+
 </div>
 
+<!-- TOAST -->
+
+<div id="toast">
+    Добро пожаловать 👋
 </div>
 
 <script>
+
 let a = Math.floor(Math.random()*10)+1;
 let b = Math.floor(Math.random()*10)+1;
 
 document.getElementById("question")
 .innerText = `${a} + ${b} = ?`;
 
+function showToast(text){
+
+    const toast =
+        document.getElementById("toast");
+
+    toast.innerText = text;
+
+    toast.classList.add("show");
+
+    setTimeout(() => {
+        toast.classList.remove("show");
+    },3000);
+}
+
 function checkCaptcha(){
 
-    const value =
+    const answer =
         Number(
             document.getElementById("answer").value
         );
 
-    if(value === a + b){
+    if(answer === a+b){
 
         document
             .getElementById("captchaPage")
             .classList.add("hidden");
 
         document
-            .getElementById("devPage")
+            .getElementById("app")
             .classList.remove("hidden");
+
+        showToast(
+            "Добро пожаловать 👋"
+        );
 
     }else{
 
@@ -279,9 +492,34 @@ function checkCaptcha(){
             .getElementById("error")
             .innerText =
             "Неверный ответ";
+    }
+}
+
+function openTab(tab){
+
+    document
+        .getElementById("homeTab")
+        .classList.remove("active");
+
+    document
+        .getElementById("profileTab")
+        .classList.remove("active");
+
+    if(tab === "home"){
+
+        document
+            .getElementById("homeTab")
+            .classList.add("active");
+
+    }else{
+
+        document
+            .getElementById("profileTab")
+            .classList.add("active");
 
     }
 }
+
 </script>
 
 </body>
