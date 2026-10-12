@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Nexus Control</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#090909;--panel:#141414;--line:#292929;--text:#f2f1ed;--muted:#969691;--accent:#e9e7df;--danger:#e08b8b;--ok:#7bc993}
+*{box-sizing:border-box}html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,input,select,textarea{font:inherit}button{cursor:pointer}
+.shell{min-height:100vh;display:flex}
+.side{width:232px;position:fixed;inset:0 auto 0 0;padding:24px 14px;border-right:1px solid var(--line);background:#0d0d0d;display:flex;flex-direction:column;z-index:5;overflow-y:auto}
+.brand{font:24px Georgia,serif;padding:0 10px 22px}.brand small{display:block;font:10px Inter,sans-serif;color:var(--muted);letter-spacing:.18em;margin-top:4px}
+.nav{display:flex;flex-direction:column;gap:3px}
+.nav button{border:0;background:transparent;color:#aaa;text-align:left;padding:11px 12px;border-radius:10px}
+.nav button:hover,.nav button.on{background:#1d1d1d;color:#fff}
+.side-foot{margin-top:auto;padding:12px 10px;color:var(--muted);border-top:1px solid var(--line)}
+.side-foot a,.side-foot button{color:var(--text);background:none;border:0;padding:0;text-decoration:underline}
+main{margin-left:232px;width:calc(100% - 232px);padding:32px}
+.top{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:26px}
+.eyebrow{color:var(--muted);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+.top h1{font:40px/1.05 Georgia,serif;margin:5px 0 0;letter-spacing:-.04em}
+.view{display:none;animation:in .25s ease}.view.on{display:block}
+@keyframes in{from{opacity:0;transform:translateY(5px)}}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px}
+.metric{padding:18px}.metric b{display:block;font:32px Georgia,serif;margin:8px 0}.metric span{color:var(--muted)}
+.panel{padding:18px;margin-top:12px}.panel h2{font:22px Georgia,serif;margin:0 0 15px}
+.panel p.hint{color:var(--muted);margin:-8px 0 14px;font-size:13px}
+.chart{height:200px;display:flex;align-items:flex-end;gap:7px;border-bottom:1px solid var(--line);padding-top:20px}
+.bar{flex:1;min-width:8px;background:var(--accent);border-radius:4px 4px 0 0;opacity:.85;position:relative}
+.bar:hover{opacity:1}.bar span{position:absolute;top:-18px;left:50%;transform:translateX(-50%);font-size:10px;color:var(--muted)}
+.chart-lbl{display:flex;gap:7px;color:var(--muted);font-size:10px}.chart-lbl span{flex:1;text-align:center;min-width:8px}
+.form{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:13px;align-items:flex-end}
+.form label.f{display:flex;flex-direction:column;gap:4px;color:var(--muted);font-size:12px}
+input,select,textarea{background:#0d0d0d;color:var(--text);border:1px solid #333;border-radius:10px;padding:10px 12px;min-height:42px}
+textarea{width:100%;min-height:150px;resize:vertical;font-family:ui-monospace,Menlo,monospace;font-size:13px}
+input:focus,select:focus,textarea:focus{outline:1px solid #777}
+.btn{border:1px solid #383838;border-radius:10px;background:#202020;color:#eee;padding:9px 13px;min-height:40px}
+.btn:hover{background:#292929}.btn.primary{background:var(--accent);color:#111;border-color:var(--accent)}.btn.danger{color:var(--danger)}.btn.sm{min-height:32px;padding:4px 10px;font-size:13px}
+.table{overflow:auto;border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;white-space:nowrap}
+th,td{text-align:left;padding:11px 12px;border-bottom:1px solid #242424}
+th{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}td{color:#d1d1ce}
+td .btn{margin-right:4px}
+.badge{display:inline-block;padding:3px 7px;border:1px solid #3b3b3b;border-radius:999px;font-size:11px}
+.badge.ok{color:var(--ok);border-color:#2f5a3c}.badge.off{color:var(--danger);border-color:#5a2f2f}
+.setting{display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--line);gap:16px}
+.setting p{margin:2px 0;color:var(--muted);font-size:13px}
+.switch{width:46px;height:26px;border-radius:20px;border:0;background:#373737;padding:3px;flex:none}
+.switch.on{background:var(--accent)}.switch:after{content:"";display:block;width:20px;height:20px;border-radius:50%;background:#999;transition:.2s}
+.switch.on:after{transform:translateX(20px);background:#111}
+.toast{position:fixed;right:20px;bottom:20px;background:var(--accent);color:#111;padding:11px 15px;border-radius:10px;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none;z-index:99;max-width:80vw}
+.toast.show{opacity:1;transform:none}.toast.err{background:#e08b8b}
+.muted{color:var(--muted)}.mobile-head{display:none}
+.modal-backdrop{display:none;position:fixed;inset:0;z-index:40;padding:20px;background:rgba(0,0,0,.72);backdrop-filter:blur(8px);align-items:center;justify-content:center}
+.modal-backdrop.open{display:flex}
+.modal-card{width:min(100%,720px);max-height:92vh;overflow:auto;padding:24px;border:1px solid #41413e;border-radius:22px;background:#1b1b1a}
+.modal-card h2{font:25px Georgia,serif;margin:0 0 14px}.modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:14px}
+.chat-grid{display:grid;grid-template-columns:minmax(240px,340px) minmax(0,1fr);gap:12px}
+.chat-list{display:flex;flex-direction:column;gap:7px;max-height:620px;overflow:auto}
+.chat-list button{text-align:left;padding:11px;border:1px solid var(--line);border-radius:12px;background:#101010;color:var(--text)}
+.chat-list button:hover,.chat-list button.on{background:#202020;border-color:#4b4b48}.chat-list small{display:block;color:var(--muted)}
+.thread{height:560px;overflow:auto;display:flex;flex-direction:column;gap:10px;padding-bottom:12px}
+.msg{max-width:min(86%,760px);padding:11px 14px;border:1px solid var(--line);border-radius:14px;background:#111;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.user{align-self:flex-end;background:#252522}.msg small{display:block;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px}
+.event{padding:11px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:150px 170px 1fr;gap:12px}.event code{color:#aaa;white-space:pre-wrap;word-break:break-word}
+.login{max-width:380px;margin:12vh auto;padding:0 20px}.login .panel{padding:26px}.login h1{font:34px Georgia,serif;margin:0 0 4px}
+.login input{width:100%;margin:14px 0 10px}
+@media(max-width:800px){
+ .side{transform:translateX(-100%);transition:.25s;width:270px}.side.open{transform:none}
+ .mobile-head{display:flex;position:sticky;top:0;z-index:4;padding:10px 12px;background:rgba(9,9,9,.92);border-bottom:1px solid var(--line)}
+ main{margin:0;width:100%;padding:18px 12px}.top h1{font-size:30px}.grid{grid-template-columns:1fr 1fr}
+ .chat-grid{grid-template-columns:1fr}.event{grid-template-columns:1fr}.form>*{width:100%}
+}
+@media(max-width:420px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div class="login" id="login" hidden>
+  <div class="panel">
+    <h1>Nexus Control</h1>
+    <p class="muted" style="margin:0">Вход для администратора</p>
+    <input id="loginPass" type="password" placeholder="Пароль администратора" autocomplete="current-password">
+    <button class="btn primary" style="width:100%" onclick="loginPassword()">Войти</button>
+    <p class="muted" id="loginErr" style="color:var(--danger);margin:10px 0 0"></p>
+  </div>
+</div>
+
+<div id="app" hidden>
+<div class="mobile-head"><button class="btn" onclick="document.querySelector('.side').classList.toggle('open')">Меню</button></div>
+<div class="shell">
+<aside class="side">
+  <div class="brand">Nexus<small>CONTROL SYSTEM</small></div>
+  <nav class="nav" id="nav">
+    <button class="on" data-v="overview">Обзор</button>
+    <button data-v="providers">Провайдеры</button>
+    <button data-v="models">Модели</button>
+    <button data-v="prompts">Системные промты</button>
+    <button data-v="tools">Инструменты ИИ</button>
+    <button data-v="users">Пользователи</button>
+    <button data-v="chats">Чаты пользователей</button>
+    <button data-v="limits">Лимиты и тариф</button>
+    <button data-v="broadcast">Объявления и рассылка</button>
+    <button data-v="events">Журнал событий</button>
+    <button data-v="settings">Настройки</button>
+  </nav>
+  <div class="side-foot"><a href="/">Вернуться в приложение</a><br><button onclick="logout()">Выйти</button></div>
+</aside>
+<main>
+<header class="top"><div><div class="eyebrow" id="crumb">Workspace / Overview</div><h1 id="title">Обзор системы</h1></div></header>
+
+<!-- ОБЗОР -->
+<section class="view on" id="overview">
+  <div class="grid" id="stats"></div>
+  <div class="panel"><h2>Ответы ИИ за 14 дней</h2><div class="chart" id="chart"></div><div class="chart-lbl" id="chartLbl"></div></div>
+  <div class="panel"><h2>Использование моделей</h2><div class="table"><table><thead><tr><th>Пользователь</th><th>Модель</th><th>Запросы</th><th>Токены</th></tr></thead><tbody id="usage"></tbody></table></div></div>
+</section>
+
+<!-- ПРОВАЙДЕРЫ -->
+<section class="view" id="providers">
+  <div class="panel"><h2 id="pFormTitle">Новый провайдер</h2>
+    <p class="hint">Любой OpenAI-совместимый API (OpenAI, OpenRouter, DeepSeek, Groq, Together, свои прокси…) или Anthropic. Несколько ключей — через запятую, они чередуются.</p>
+    <div class="form">
+      <label class="f">ID<input id="pId" placeholder="openrouter"></label>
+      <label class="f">Название<input id="pName" placeholder="OpenRouter"></label>
+      <label class="f">Тип API<select id="pKind"><option value="openai">OpenAI-совместимый</option><option value="anthropic">Anthropic</option></select></label>
+      <label class="f" style="flex:1;min-width:260px">Base URL<input id="pUrl" placeholder="https://openrouter.ai/api/v1"></label>
+      <label class="f" style="flex:1;min-width:260px">API-ключи<input id="pKey" type="password" placeholder="sk-… (пусто при правке = не менять)"></label>
+      <button class="btn primary" onclick="saveProvider()">Сохранить</button>
+      <button class="btn" onclick="resetProviderForm()">Очистить</button>
+    </div>
+  </div>
+  <div class="panel"><h2>Провайдеры</h2><div class="table"><table><thead><tr><th>Провайдер</th><th>Тип</th><th>Endpoint</th><th>Ключи</th><th>Состояние</th><th>Управление</th></tr></thead><tbody id="providersBody"></tbody></table></div></div>
+</section>
+
+<!-- МОДЕЛИ -->
+<section class="view" id="models">
+  <div class="panel"><h2 id="mFormTitle">Добавить модель</h2>
+    <div class="form">
+      <label class="f">ID (внутренний)<input id="mId" placeholder="gpt4o-rp"></label>
+      <label class="f">Название в приложении<input id="mName" placeholder="ChatGPT 4o (RP)"></label>
+      <label class="f" style="flex:1;min-width:220px">Описание<input id="mDesc" placeholder="Умный отыгрыш и динамичные сцены"></label>
+      <label class="f">Провайдер<select id="mProvider"></select></label>
+      <label class="f">ID у провайдера<input id="mProviderModel" list="remoteModels" placeholder="gpt-4o"><datalist id="remoteModels"></datalist></label>
+      <button class="btn" onclick="loadRemoteModels()" title="Получить список моделей у провайдера">Список у провайдера</button>
+      <label class="f">Лимит сообщений / окно<input id="mLimit" type="number" min="0" value="0" style="width:150px"></label>
+      <label class="f">Max tokens ответа<input id="mMax" type="number" min="16" value="2048" style="width:140px"></label>
+      <label class="f">Порядок<input id="mSort" type="number" value="0" style="width:90px"></label>
+      <label class="f" style="flex-direction:row;align-items:center;gap:7px"><input type="checkbox" id="mTools" checked style="min-height:auto"> Поддерживает инструменты</label>
+      <label class="f" style="flex-direction:row;align-items:center;gap:7px"><input type="checkbox" id="mEnabled" checked style="min-height:auto"> Включена</label>
+      <button class="btn primary" onclick="saveModel()">Сохранить</button>
+      <button class="btn" onclick="resetModelForm()">Очистить</button>
+    </div>
+    <p class="hint" style="margin:0">Лимит 0 = без лимита на модель. Если модель не умеет function calling — снимите «Поддерживает инструменты».</p>
+  </div>
+  <div class="panel"><h2>Модели</h2><div class="table"><table><thead><tr><th>Модель</th><th>Провайдер</th><th>ID у провайдера</th><th>Лимит</th><th>Состояние</th><th>Управление</th></tr></thead><tbody id="modelsBody"></tbody></table></div></div>
+</section>
+
+<!-- ПРОМТЫ -->
+<section class="view" id="prompts">
+  <div class="panel"><h2>Системные промты (.txt)</h2>
+    <p class="hint">Когда пользователь при создании чата выбирает «Системный» промт, ИИ получает эти тексты. Включённые склеиваются по порядку; если промтов несколько, пользователь может выбрать конкретный. Каждый промт хранится как .txt-файл в <code>data/prompts/</code>.</p>
+    <div class="form"><button class="btn primary" onclick="openPrompt()">+ Новый промт</button><label class="btn">Загрузить .txt<input type="file" accept=".txt,text/plain" hidden multiple onchange="uploadPromptFiles(this)"></label></div>
+    <div class="table"><table><thead><tr><th>Название</th><th>Файл</th><th>Размер</th><th>Порядок</th><th>Состояние</th><th>Управление</th></tr></thead><tbody id="promptsBody"></tbody></table></div>
+  </div>
+</section>
+
+<!-- ИНСТРУМЕНТЫ -->
+<section class="view" id="tools">
+  <div class="panel"><h2>Инструменты ИИ</h2>
+    <p class="hint">Модель сама решает, когда вызвать инструмент. Пользователь может отключить их у себя, но не включить то, что выключено здесь.</p>
+    <div class="setting"><div><b>Поиск в интернете (web_search)</b><p>Свежие данные из сети.</p></div><button class="switch" data-s="tools_web_search"></button></div>
+    <div class="setting"><div><b>Открытие страниц (fetch_url)</b><p>ИИ может открыть ссылку и прочитать её текст. Локальные и закрытые адреса заблокированы.</p></div><button class="switch" data-s="tools_fetch_url"></button></div>
+    <div class="setting"><div><b>Чтение файлов (list_files / read_file)</b><p>Пользователь прикрепляет текстовые файлы к чату, ИИ читает их по необходимости.</p></div><button class="switch" data-s="tools_read_files"></button></div>
+  </div>
+  <div class="panel"><h2>Параметры</h2>
+    <div class="form">
+      <label class="f">Поисковик<select data-s="search_engine"><option value="ddg">DuckDuckGo (без ключа)</option><option value="tavily">Tavily (нужен ключ)</option><option value="searxng">Свой SearXNG</option></select></label>
+      <label class="f">Результатов поиска<input type="number" min="1" max="10" data-s="search_max_results" style="width:120px"></label>
+      <label class="f">Макс. шагов инструментов<input type="number" min="1" max="12" data-s="max_tool_steps" style="width:150px"></label>
+      <label class="f">Tavily API-ключ<input type="password" data-s="tavily_key" placeholder="tvly-…"></label>
+      <label class="f">URL SearXNG<input data-s="searxng_url" placeholder="https://searx.example.org"></label>
+      <label class="f">Файлов на чат<input type="number" min="0" data-s="max_files_per_chat" style="width:120px"></label>
+      <label class="f">Макс. размер файла, КБ<input type="number" min="10" data-s="max_file_kb" style="width:150px"></label>
+    </div>
+    <button class="btn primary" onclick="saveSettings('tools')">Сохранить</button>
+  </div>
+</section>
+
+<!-- ПОЛЬЗОВАТЕЛИ -->
+<section class="view" id="users">
+  <div class="panel"><div class="form" style="justify-content:space-between;margin:0 0 12px"><h2 style="margin:0">Пользователи</h2><button class="btn danger" onclick="resetAll()">Сбросить лимиты у всех</button></div>
+    <div class="table"><table><thead><tr><th>ID</th><th>Пользователь</th><th>Чаты</th><th>В окне</th><th>Последний визит</th><th>Статус</th><th>Управление</th></tr></thead><tbody id="usersBody"></tbody></table></div>
+  </div>
+</section>
+
+<!-- ЧАТЫ -->
+<section class="view" id="chats">
+  <div class="chat-grid">
+    <div class="panel" style="margin-top:0"><h2>Чаты</h2>
+      <div class="form"><input id="chatUid" type="number" placeholder="ID пользователя" style="flex:1"><button class="btn primary" onclick="loadUserChats()">Показать</button></div>
+      <div class="chat-list" id="chatList"><span class="muted">Укажите ID или нажмите «Чаты» в списке пользователей.</span></div>
+    </div>
+    <div class="panel" style="margin-top:0"><h2 id="threadTitle">Переписка</h2><p class="hint" id="threadMeta">Каждое открытие чата пишется в журнал событий.</p><div class="thread" id="thread"></div></div>
+  </div>
+</section>
+
+<!-- ЛИМИТЫ -->
+<section class="view" id="limits">
+  <div class="panel"><h2>Окно лимитов</h2>
+    <div class="form">
+      <label class="f">Тариф — название<input data-s="plan_name"></label>
+      <label class="f" style="flex:1;min-width:260px">Тариф — описание<input data-s="plan_description"></label>
+      <label class="f">Окно, часов<input type="number" min="1" data-s="window_hours" style="width:110px"></label>
+      <label class="f">Общий лимит / окно (0 = нет)<input type="number" min="0" data-s="total_limit" style="width:190px"></label>
+      <label class="f">Макс. чатов у пользователя<input type="number" min="1" data-s="max_chats_per_user" style="width:190px"></label>
+    </div>
+    <div class="setting"><div><b>Администраторы без лимитов</b><p>ID из ADMIN_IDS не расходуют лимиты.</p></div><button class="switch" data-s="admins_exempt_limits"></button></div>
+    <p class="hint" style="margin-top:12px">Лимит конкретной модели задаётся в разделе «Модели». Одно сгенерированное сообщение = 1 единица.</p>
+    <button class="btn primary" onclick="saveSettings('limits')">Сохранить</button>
+  </div>
+  <div class="panel"><h2>Генерация</h2>
+    <div class="form">
+      <label class="f">Температура по умолчанию<input type="number" step="0.1" min="0" max="2" data-s="default_temperature" style="width:190px"></label>
+      <label class="f">Максимальная температура<input type="number" step="0.1" min="0.1" max="2" data-s="max_temperature" style="width:190px"></label>
+      <label class="f">Макс. сообщений в контексте<input type="number" min="2" data-s="max_context_messages" style="width:210px"></label>
+    </div>
+    <button class="btn primary" onclick="saveSettings('limits')">Сохранить</button>
+  </div>
+</section>
+
+<!-- ОБЪЯВЛЕНИЯ -->
+<section class="view" id="broadcast">
+  <div class="panel"><h2>Баннер в приложении</h2>
+    <div class="setting"><div><b>Показывать баннер</b><p>Текст виден всем пользователям вверху чата.</p></div><button class="switch" data-s="announcement_active"></button></div>
+    <textarea data-s="announcement_text" style="min-height:90px;margin-top:12px;font-family:inherit" placeholder="Текст объявления"></textarea>
+    <div class="form" style="margin-top:12px"><button class="btn primary" onclick="saveSettings('broadcast')">Сохранить</button></div>
+  </div>
+  <div class="panel"><h2>Рассылка в Telegram</h2>
+    <p class="hint">Отправит сообщение от имени бота всем незаблокированным пользователям, которые хотя бы раз открывали приложение.</p>
+    <textarea id="bcText" style="min-height:110px;font-family:inherit" placeholder="Текст рассылки"></textarea>
+    <div class="form" style="margin-top:12px"><button class="btn primary" onclick="sendBroadcast()">Отправить всем</button><span class="muted" id="bcState"></span></div>
+  </div>
+</section>
+
+<!-- СОБЫТИЯ -->
+<section class="view" id="events"><div class="panel"><div class="form"><button class="btn" onclick="loadEvents()">Обновить</button></div><div id="eventsList"></div></div></section>
+
+<!-- НАСТРОЙКИ -->
+<section class="view" id="settings">
+  <div class="panel"><h2>Приложение</h2>
+    <div class="form">
+      <label class="f">Название приложения<input data-s="app_name"></label>
+      <label class="f" style="flex:1;min-width:300px">Приветствие бота (/start)<input data-s="welcome_text"></label>
+    </div>
+    <label class="eyebrow">Глобальные инструкции (добавляются к системным промтам)</label>
+    <textarea data-s="global_instructions" style="margin:6px 0 12px;font-family:inherit" placeholder="Правила для всех чатов в системном режиме"></textarea>
+    <div class="setting"><div><b>Технические работы</b><p>Все, кроме администраторов, увидят сообщение ниже.</p></div><button class="switch" data-s="maintenance"></button></div>
+    <label class="eyebrow" style="display:block;margin-top:12px">Сообщение о техработах</label>
+    <input data-s="maintenance_message" style="width:100%;margin:6px 0 14px">
+    <button class="btn primary" onclick="saveSettings('settings')">Сохранить</button>
+  </div>
+  <div class="panel"><h2>Сервер и бот</h2><div id="botInfo" class="muted"></div></div>
+</section>
+</main></div></div>
+
+<!-- модалка промта -->
+<div class="modal-backdrop" id="promptModal"><div class="modal-card">
+  <h2 id="promptModalTitle">Промт</h2>
+  <div class="form">
+    <label class="f" style="flex:1;min-width:220px">Название<input id="prName"></label>
+    <label class="f">Порядок<input id="prSort" type="number" value="0" style="width:90px"></label>
+    <label class="f" style="flex-direction:row;align-items:center;gap:7px"><input type="checkbox" id="prEnabled" checked style="min-height:auto"> Включён</label>
+  </div>
+  <input id="prId" type="hidden">
+  <label class="eyebrow">Содержимое (.txt)</label>
+  <textarea id="prContent" style="min-height:320px;margin-top:6px"></textarea>
+  <div class="modal-actions"><button class="btn" onclick="closePrompt()">Отмена</button><button class="btn primary" onclick="savePrompt()">Сохранить</button></div>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => { const d = document.createElement('div'); d.textContent = s ?? ''; return d.innerHTML; };
+const fmt = n => Number(n || 0).toLocaleString('ru-RU');
+const tg = window.Telegram && window.Telegram.WebApp;
+let TOKEN = null; try { TOKEN = sessionStorage.getItem('nexus.admin'); } catch (e) {}
+let SET = {}, PROVIDERS = [], MODELS = [], PROMPTS = [];
+const NAMES = {overview:'Обзор системы',providers:'Провайдеры',models:'Модели',prompts:'Системные промты',tools:'Инструменты ИИ',users:'Пользователи',chats:'Чаты пользователей',limits:'Лимиты и тариф',broadcast:'Объявления и рассылка',events:'Журнал событий',settings:'Настройки'};
+
+function notify(t, err) { const e = $('#toast'); e.textContent = t; e.classList.toggle('err', !!err); e.classList.add('show'); setTimeout(() => e.classList.remove('show'), 2400); }
+
+async function api(url, method = 'GET', body) {
+  const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + (TOKEN || '') }, body: body === undefined ? undefined : JSON.stringify(body) });
+  let j = {}; try { j = await r.json(); } catch (e) {}
+  if (r.status === 401 && TOKEN) { TOKEN = null; showLogin(); throw Error('Сессия истекла'); }
+  if (!r.ok) throw Error(j.error || ('Ошибка ' + r.status));
+  return j;
+}
+const act = async (fn, ok) => { try { const r = await fn(); if (ok) notify(ok); return r; } catch (e) { notify(e.message, true); } };
+
+/* ---------- вход ---------- */
+function showLogin() { $('#app').hidden = true; $('#login').hidden = false; }
+async function finishLogin(token) { TOKEN = token; try { sessionStorage.setItem('nexus.admin', token); } catch (e) {} $('#login').hidden = true; $('#app').hidden = false; await initAll(); }
+async function loginPassword() {
+  $('#loginErr').textContent = '';
+  try { const j = await (await fetch('/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: $('#loginPass').value }) })).json(); if (!j.token) throw Error(j.error || 'Ошибка'); finishLogin(j.token); }
+  catch (e) { $('#loginErr').textContent = e.message; }
+}
+$('#loginPass').addEventListener('keydown', e => { if (e.key === 'Enter') loginPassword(); });
+function logout() { TOKEN = null; try { sessionStorage.removeItem('nexus.admin'); } catch (e) {} showLogin(); }
+
+(async function start() {
+  if (TOKEN) { try { await api('/api/admin/stats'); $('#app').hidden = false; await initAll(); return; } catch (e) {} }
+  if (tg && tg.initData) {
+    try { const j = await (await fetch('/api/admin/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ init_data: tg.initData }) })).json(); if (j.token) { tg.ready(); tg.expand(); return finishLogin(j.token); } } catch (e) {}
+  }
+  showLogin();
+})();
+
+async function initAll() { await Promise.all([loadSettings(), loadProviders(), loadModels(), loadPrompts()]); load('overview'); }
+
+/* ---------- навигация ---------- */
+$('#nav').onclick = e => {
+  const b = e.target.closest('button[data-v]'); if (!b) return;
+  $$('.nav button').forEach(x => x.classList.remove('on')); b.classList.add('on');
+  $$('.view').forEach(x => x.classList.remove('on')); $('#' + b.dataset.v).classList.add('on');
+  $('#title').textContent = NAMES[b.dataset.v]; $('#crumb').textContent = 'Workspace / ' + NAMES[b.dataset.v];
+  $('.side').classList.remove('open'); load(b.dataset.v);
+};
+function load(v) { ({ overview: loadOverview, users: loadUsers, events: loadEvents, broadcast: loadBroadcast }[v] || (() => {}))(); }
+
+/* ---------- обзор ---------- */
+async function loadOverview() {
+  const s = await act(() => api('/api/admin/stats')); if (!s) return;
+  $('#stats').innerHTML = [['Пользователи', s.users, `${fmt(s.users_24h)} за 24 ч`], ['Чаты', s.chats, ''], ['Сообщения', s.messages, ''], ['Ответов ИИ в окне', s.requests_window, `${fmt(s.tokens)} токенов всего`]]
+    .map(([a, b, c]) => `<div class="card metric"><span>${a}</span><b>${fmt(b)}</b><small class="muted">${c}</small></div>`).join('');
+  const max = Math.max(1, ...s.days.map(d => d.n));
+  $('#chart').innerHTML = s.days.map(d => `<div class="bar" style="height:${Math.max(3, d.n / max * 100)}%" title="${d.day}: ${d.n}"><span>${d.n || ''}</span></div>`).join('');
+  $('#chartLbl').innerHTML = s.days.map(d => `<span>${d.day.slice(3)}</span>`).join('');
+  $('#usage').innerHTML = s.top.map(r => `<tr><td>${esc(r.name)}</td><td>${esc(r.model_id)}</td><td>${fmt(r.n)}</td><td>${fmt(r.tok)}</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Пока пусто</td></tr>';
+}
+
+/* ---------- настройки (общий механизм data-s) ---------- */
+async function loadSettings() {
+  const j = await act(() => api('/api/admin/settings')); if (!j) return; SET = j.settings;
+  $$('[data-s]').forEach(el => {
+    const k = el.dataset.s; if (!(k in SET)) return;
+    if (el.classList.contains('switch')) el.classList.toggle('on', !!SET[k]);
+    else el.value = SET[k] ?? '';
+  });
+  const b = SET._bot;
+  $('#botInfo').innerHTML = `Бот: <b>${b.configured ? 'подключён' : 'не настроен (BOT_TOKEN)'}</b><br>WEBAPP_URL: <code>${esc(b.webapp_url || '— не задан —')}</code><br>Администраторы (ADMIN_IDS): ${b.admin_ids.join(', ') || '—'}<br>Вход по паролю: ${b.password_set ? 'включён' : 'выключен'}<br><br>Токен бота, адрес и пароль задаются в переменных окружения / файле .env и в админке не хранятся.`;
+}
+document.addEventListener('click', e => { const sw = e.target.closest('button.switch[data-s]'); if (sw) sw.classList.toggle('on'); });
+async function saveSettings() {
+  const body = {};
+  $$('[data-s]').forEach(el => {
+    const k = el.dataset.s; if (!(k in SET)) return;
+    body[k] = el.classList.contains('switch') ? el.classList.contains('on') : (el.type === 'number' ? Number(el.value) : el.value);
+  });
+  await act(() => api('/api/admin/settings', 'PUT', body), 'Сохранено'); loadSettings();
+}
+
+/* ---------- провайдеры ---------- */
+async function loadProviders() {
+  const j = await act(() => api('/api/admin/providers')); if (!j) return; PROVIDERS = j.providers;
+  $('#providersBody').innerHTML = PROVIDERS.map(p => `<tr><td><b>${esc(p.name)}</b><br><small class="muted">${esc(p.id)}</small></td><td>${p.kind === 'anthropic' ? 'Anthropic' : 'OpenAI-совм.'}</td><td>${esc(p.base_url || 'по умолчанию')}</td><td>${p.keys.length ? esc(p.keys.join(', ')) : '<span class="badge off">нет ключа</span>'}</td><td><span class="badge ${p.enabled ? 'ok' : 'off'}">${p.enabled ? 'включён' : 'выключен'}</span></td><td><button class="btn sm" onclick="editProvider('${esc(p.id)}')">Изменить</button><button class="btn sm" onclick="toggleProvider('${esc(p.id)}')">${p.enabled ? 'Выкл' : 'Вкл'}</button><button class="btn sm danger" onclick="delProvider('${esc(p.id)}')">Удалить</button></td></tr>`).join('') || '<tr><td colspan="6" class="muted">Добавьте первого провайдера</td></tr>';
+  $('#mProvider').innerHTML = PROVIDERS.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');
+}
+function resetProviderForm() { ['pId', 'pName', 'pUrl', 'pKey'].forEach(i => $('#' + i).value = ''); $('#pId').disabled = false; $('#pKind').value = 'openai'; $('#pFormTitle').textContent = 'Новый провайдер'; }
+function editProvider(id) { const p = PROVIDERS.find(x => x.id === id); $('#pId').value = p.id; $('#pId').disabled = true; $('#pName').value = p.name; $('#pKind').value = p.kind; $('#pUrl').value = p.base_url; $('#pKey').value = ''; $('#pFormTitle').textContent = 'Изменить: ' + p.name; scrollTo(0, 0); }
+async function saveProvider() { const r = await act(() => api('/api/admin/providers', 'POST', { id: $('#pId').value, name: $('#pName').value, kind: $('#pKind').value, base_url: $('#pUrl').value, api_keys: $('#pKey').value, enabled: (PROVIDERS.find(x => x.id === $('#pId').value) || { enabled: true }).enabled }), 'Провайдер сохранён'); if (r) { resetProviderForm(); loadProviders(); } }
+async function toggleProvider(id) { const p = PROVIDERS.find(x => x.id === id); await act(() => api('/api/admin/providers', 'POST', { ...p, api_keys: '', enabled: !p.enabled })); loadProviders(); }
+async function delProvider(id) { if (!confirm('Удалить провайдера?')) return; await act(() => api('/api/admin/providers/' + encodeURIComponent(id), 'DELETE'), 'Удалён'); loadProviders(); }
+
+/* ---------- модели ---------- */
+async function loadModels() {
+  const j = await act(() => api('/api/admin/models')); if (!j) return; MODELS = j.models;
+  $('#modelsBody').innerHTML = MODELS.map(m => `<tr><td><b>${esc(m.name)}</b><br><small class="muted">${esc(m.id)}${m.description ? ' · ' + esc(m.description) : ''}</small></td><td>${esc((PROVIDERS.find(p => p.id === m.provider_id) || {}).name || m.provider_id)}</td><td>${esc(m.provider_model)}</td><td>${m.limit_per_window ? m.limit_per_window : '∞'}</td><td><span class="badge ${m.enabled ? 'ok' : 'off'}">${m.enabled ? 'включена' : 'выключена'}</span>${m.supports_tools ? '' : ' <span class="badge">без инструментов</span>'}</td><td><button class="btn sm" onclick="testModel('${esc(m.id)}',this)">Тест</button><button class="btn sm" onclick="editModel('${esc(m.id)}')">Изменить</button><button class="btn sm" onclick="toggleModel('${esc(m.id)}')">${m.enabled ? 'Выкл' : 'Вкл'}</button><button class="btn sm danger" onclick="delModel('${esc(m.id)}')">Удалить</button></td></tr>`).join('') || '<tr><td colspan="6" class="muted">Моделей нет</td></tr>';
+}
+function resetModelForm() { ['mId', 'mName', 'mDesc', 'mProviderModel'].forEach(i => $('#' + i).value = ''); $('#mId').disabled = false; $('#mLimit').value = 0; $('#mMax').value = 2048; $('#mSort').value = 0; $('#mTools').checked = true; $('#mEnabled').checked = true; $('#mFormTitle').textContent = 'Добавить модель'; }
+function editModel(id) { const m = MODELS.find(x => x.id === id); $('#mId').value = m.id; $('#mId').disabled = true; $('#mName').value = m.name; $('#mDesc').value = m.description; $('#mProvider').value = m.provider_id; $('#mProviderModel').value = m.provider_model; $('#mLimit').value = m.limit_per_window; $('#mMax').value = m.max_tokens; $('#mSort').value = m.sort; $('#mTools').checked = m.supports_tools; $('#mEnabled').checked = m.enabled; $('#mFormTitle').textContent = 'Изменить: ' + m.name; scrollTo(0, 0); }
+function modelBody() { return { id: $('#mId').value, name: $('#mName').value, description: $('#mDesc').value, provider_id: $('#mProvider').value, provider_model: $('#mProviderModel').value, limit_per_window: $('#mLimit').value, max_tokens: $('#mMax').value, sort: $('#mSort').value, supports_tools: $('#mTools').checked, enabled: $('#mEnabled').checked }; }
+async function saveModel() { const r = await act(() => api('/api/admin/models', 'POST', modelBody()), 'Модель сохранена'); if (r) { resetModelForm(); loadModels(); } }
+async function toggleModel(id) { const m = MODELS.find(x => x.id === id); await act(() => api('/api/admin/models', 'POST', { ...m, enabled: !m.enabled })); loadModels(); }
+async function delModel(id) { if (!confirm('Удалить модель?')) return; await act(() => api('/api/admin/models/' + encodeURIComponent(id), 'DELETE'), 'Удалена'); loadModels(); }
+async function testModel(id, btn) { btn.disabled = true; btn.textContent = '…'; try { const r = await api('/api/admin/models/' + encodeURIComponent(id) + '/test', 'POST'); notify(r.ok ? `Работает: «${r.reply}» (${r.ms} мс)` : r.error, !r.ok); } catch (e) { notify(e.message, true); } btn.disabled = false; btn.textContent = 'Тест'; }
+async function loadRemoteModels() { const pid = $('#mProvider').value; if (!pid) return notify('Сначала выберите провайдера', true); const r = await act(() => api('/api/admin/providers/' + encodeURIComponent(pid) + '/models')); if (r) { $('#remoteModels').innerHTML = r.models.map(m => `<option value="${esc(m)}">`).join(''); notify(`Найдено моделей: ${r.models.length}. Начните вводить ID.`); } }
+
+/* ---------- системные промты ---------- */
+async function loadPrompts() {
+  const j = await act(() => api('/api/admin/prompts')); if (!j) return; PROMPTS = j.prompts;
+  $('#promptsBody').innerHTML = PROMPTS.map(p => `<tr><td><b>${esc(p.name)}</b></td><td><code>${esc(p.id)}.txt</code></td><td>${fmt(p.content.length)} симв.</td><td>${p.sort}</td><td><span class="badge ${p.enabled ? 'ok' : 'off'}">${p.enabled ? 'включён' : 'выключен'}</span></td><td><button class="btn sm" onclick="openPrompt('${esc(p.id)}')">Редактировать</button><button class="btn sm" onclick="togglePrompt('${esc(p.id)}')">${p.enabled ? 'Выкл' : 'Вкл'}</button><button class="btn sm danger" onclick="delPrompt('${esc(p.id)}')">Удалить</button></td></tr>`).join('') || '<tr><td colspan="6" class="muted">Промтов нет — в «Системном» режиме ИИ будет работать без инструкций</td></tr>';
+}
+function openPrompt(id) { const p = PROMPTS.find(x => x.id === id) || { id: '', name: '', content: '', sort: 0, enabled: true }; $('#prId').value = p.id; $('#prName').value = p.name; $('#prContent').value = p.content; $('#prSort').value = p.sort; $('#prEnabled').checked = p.enabled; $('#promptModalTitle').textContent = id ? 'Редактировать промт' : 'Новый промт'; $('#promptModal').classList.add('open'); }
+function closePrompt() { $('#promptModal').classList.remove('open'); }
+async function savePrompt() { const r = await act(() => api('/api/admin/prompts', 'POST', { id: $('#prId').value, name: $('#prName').value, content: $('#prContent').value, sort: $('#prSort').value, enabled: $('#prEnabled').checked }), 'Промт сохранён'); if (r) { closePrompt(); loadPrompts(); } }
+async function togglePrompt(id) { const p = PROMPTS.find(x => x.id === id); await act(() => api('/api/admin/prompts', 'POST', { ...p, enabled: !p.enabled })); loadPrompts(); }
+async function delPrompt(id) { if (!confirm('Удалить промт и его .txt файл?')) return; await act(() => api('/api/admin/prompts/' + encodeURIComponent(id), 'DELETE'), 'Удалён'); loadPrompts(); }
+async function uploadPromptFiles(inp) { for (const f of inp.files) { const content = await f.text(); await act(() => api('/api/admin/prompts', 'POST', { name: f.name.replace(/\.txt$/i, ''), content, enabled: true }), 'Загружено: ' + f.name); } inp.value = ''; loadPrompts(); }
+
+/* ---------- пользователи ---------- */
+async function loadUsers() {
+  const j = await act(() => api('/api/admin/users')); if (!j) return;
+  $('#usersBody').innerHTML = j.users.map(u => `<tr><td>${u.id}</td><td><b>${esc(u.first_name || '—')}</b><br><small class="muted">${u.username ? '@' + esc(u.username) : ''}${u.is_admin ? ' · админ' : ''}</small></td><td>${u.chats}</td><td>${u.used_window}</td><td>${u.last_seen ? new Date(u.last_seen * 1000).toLocaleString('ru-RU') : '—'}</td><td>${u.banned ? `<span class="badge off" title="${esc(u.ban_reason)}">бан</span>` : '<span class="badge ok">активен</span>'}</td><td><button class="btn sm" onclick="openUserChats(${u.id})">Чаты</button><button class="btn sm" onclick="resetUser(${u.id})">Сбросить лимит</button><button class="btn sm ${u.banned ? '' : 'danger'}" onclick="banUser(${u.id},${u.banned ? 'false' : 'true'})">${u.banned ? 'Разбанить' : 'Забанить'}</button></td></tr>`).join('') || '<tr><td colspan="7" class="muted">Пользователей пока нет</td></tr>';
+}
+async function banUser(id, ban) { let reason = ''; if (ban) { reason = prompt('Причина блокировки (увидит пользователь):', 'Нарушение правил'); if (reason === null) return; } await act(() => api(`/api/admin/users/${id}/ban`, 'POST', { banned: ban, reason }), ban ? 'Заблокирован' : 'Разблокирован'); loadUsers(); }
+async function resetUser(id) { await act(() => api(`/api/admin/users/${id}/reset-limits`, 'POST'), 'Лимит сброшен'); loadUsers(); }
+async function resetAll() { if (!confirm('Сбросить окно лимитов у всех пользователей?')) return; await act(() => api('/api/admin/reset-limits', 'POST'), 'Лимиты сброшены'); loadUsers(); }
+
+/* ---------- чаты пользователей ---------- */
+function openUserChats(id) { $$('.nav button').find(b => b.dataset.v === 'chats').click(); $('#chatUid').value = id; loadUserChats(); }
+async function loadUserChats() {
+  const id = $('#chatUid').value; if (!id) return;
+  const j = await act(() => api(`/api/admin/users/${id}/chats`)); if (!j) return;
+  $('#chatList').innerHTML = j.chats.map(c => `<button onclick="openThread('${c.id}',this)"><b>${esc(c.title)}</b><small>${c.msgs} сообщ. · ${c.prompt_mode === 'custom' ? 'свой промт' : 'системный'} · ${new Date(c.updated * 1000).toLocaleString('ru-RU')}</small></button>`).join('') || '<span class="muted">У пользователя нет чатов</span>';
+}
+async function openThread(cid, btn) {
+  $$('#chatList button').forEach(b => b.classList.remove('on')); btn.classList.add('on');
+  const j = await act(() => api(`/api/admin/chats/${cid}/messages`)); if (!j) return;
+  $('#threadTitle').textContent = j.chat.title;
+  $('#threadMeta').textContent = `${j.chat.prompt_mode === 'custom' ? 'Свой промт' : 'Системный промт'} · модель ${j.chat.model_id || '—'} · файлов: ${j.files.length}`;
+  const sys = j.system_prompt ? `<div class="msg" style="align-self:center;max-width:100%;color:var(--muted)"><small>Системный промт, который получает ИИ</small>${esc(j.system_prompt)}</div>` : '';
+  $('#thread').innerHTML = sys + j.messages.map(m => `<div class="msg ${m.role}"><small>${m.role === 'user' ? 'Пользователь' : 'ИИ'}${m.kind === 'prompt' ? ' · свой промт' : ''}${m.tools && m.tools.length ? ' · ' + m.tools.map(t => esc(t.label)).join(', ') : ''}</small>${esc(m.text)}</div>`).join('');
+}
+
+/* ---------- рассылка / события ---------- */
+async function loadBroadcast() { const j = await act(() => api('/api/admin/broadcast')); if (j) $('#bcState').textContent = j.total ? `${j.running ? 'Идёт: ' : 'Готово: '}${j.sent}/${j.total}, ошибок ${j.failed}` : ''; }
+async function sendBroadcast() { const t = $('#bcText').value.trim(); if (!t || !confirm('Отправить сообщение всем пользователям?')) return; const r = await act(() => api('/api/admin/broadcast', 'POST', { text: t }), 'Рассылка запущена'); if (r) { const iv = setInterval(async () => { await loadBroadcast(); if (!/Идёт/.test($('#bcState').textContent)) clearInterval(iv); }, 1500); } }
+async function loadEvents() { const j = await act(() => api('/api/admin/events')); if (!j) return; $('#eventsList').innerHTML = j.events.map(e => `<div class="event"><span class="muted">${new Date(e.ts * 1000).toLocaleString('ru-RU')}</span><span><span class="badge">${esc(e.kind)}</span> ${e.user_id || ''}</span><code>${esc(e.text)}</code></div>`).join('') || '<span class="muted">Событий пока нет</span>'; }
+</script>
+</body>
+</html>
